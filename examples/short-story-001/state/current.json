@@ -1,0 +1,90 @@
+{
+  "projectId": "short-story-001",
+  "storyTime": "2024-06-06T17:30:00",
+  "builtAt": "2026-05-15T11:00:00Z",
+  "fromEventOffset": 0,
+  "throughEventOffset": 11,
+  "characters": {
+    "ch-001": {
+      "wealthLevel": 35,
+      "socialStatus": 40,
+      "emotionalState": {
+        "mood": "感念",
+        "stress": 0.40,
+        "energy": 0.65,
+        "note": "把「想离开」与「愿意被记住」同时握住的状态。"
+      },
+      "currentLocation": "loc-classroom-001",
+      "activeGoals": ["goal-001-college", "goal-001-memory"],
+      "stageOfLife": "teen"
+    },
+    "ch-002": {
+      "wealthLevel": 30,
+      "socialStatus": 45,
+      "emotionalState": {
+        "mood": "平静",
+        "stress": 0.40,
+        "energy": 0.7
+      },
+      "currentLocation": "loc-classroom-001",
+      "activeGoals": ["goal-002-university"],
+      "stageOfLife": "teen"
+    },
+    "ch-003": {
+      "wealthLevel": 45,
+      "socialStatus": 60,
+      "emotionalState": {
+        "mood": "略平静",
+        "stress": 0.50,
+        "energy": 0.80
+      },
+      "currentLocation": "loc-classroom-001",
+      "activeGoals": ["goal-003-stay-friend", "goal-003-province"],
+      "stageOfLife": "teen"
+    }
+  },
+  "relationships": {
+    "ch-001->ch-002": {
+      "label": "acquaintance",
+      "metrics": { "trust": 0.45, "affection": 0.10, "respect": 0.50, "dependency": 0.00, "rivalry": 0.00, "intimacy": 0.10 },
+      "stage": "developing"
+    },
+    "ch-002->ch-001": {
+      "label": "acquaintance",
+      "metrics": { "trust": 0.35, "affection": 0.05, "respect": 0.45, "dependency": 0.00, "rivalry": 0.00, "intimacy": 0.05 },
+      "stage": "developing"
+    },
+    "ch-001->ch-003": {
+      "label": "best_friend",
+      "metrics": { "trust": 0.75, "affection": 0.75, "respect": 0.55, "dependency": 0.40, "rivalry": 0.00, "intimacy": 0.75 },
+      "stage": "stable"
+    },
+    "ch-003->ch-001": {
+      "label": "best_friend",
+      "metrics": { "trust": 0.80, "affection": 0.80, "respect": 0.50, "dependency": 0.55, "rivalry": 0.00, "intimacy": 0.70 },
+      "stage": "stable"
+    }
+  },
+  "world": {
+    "calendarToday": "2024-06-06",
+    "currentEra": "当代中国",
+    "locationsActive": ["loc-school-001", "loc-classroom-001", "loc-corridor-001"],
+    "publicFacts": [
+      { "description": "ch-ep01 周三放学后两人共同值日；陈舟知道粉笔灰要拍进垃圾桶。", "since": "2024-05-15T18:10:00", "sourceEventId": "00000000-0000-4000-8000-000000000003" },
+      { "description": "ch-ep02 周五下雨；陈舟把伞借给林晓；周一林晓将伞归还。", "since": "2024-05-20T08:00:00", "sourceEventId": "00000000-0000-4000-8000-000000000006" },
+      { "description": "ch-ep03 高考前一天黑板上留有一道题的特解；林晓拍照存档。", "since": "2024-06-06T17:30:00", "sourceEventId": "00000000-0000-4000-8000-000000000009" }
+    ],
+    "openHooks": []
+  },
+  "completedOutlineNodeIds": [
+    "node-001-hook",
+    "node-002-incident",
+    "node-003-rain",
+    "node-004-notice",
+    "node-005-talk",
+    "node-006-blackboard",
+    "node-007-ending"
+  ],
+  "completedChapterIds": ["ch-ep01", "ch-ep02", "ch-ep03"],
+  "hash": "sha256:demo-current-final-001"
+}

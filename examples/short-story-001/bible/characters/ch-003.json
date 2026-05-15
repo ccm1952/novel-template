@@ -1,0 +1,163 @@
+{
+  "id": "ch-003",
+  "projectId": "short-story-001",
+  "name": "苏倩",
+  "aliases": ["阿倩"],
+  "core": {
+    "roleInStory": "foil",
+    "gender": "female",
+    "age": {
+      "value": 18,
+      "stage": "teen"
+    },
+    "occupation": "高三学生（文艺委员）",
+    "shortDescription": "外向、爱说、把日常过得热闹的女生；林晓最好的朋友。",
+    "values": ["热闹", "义气", "当下感"],
+    "goals": [
+      {
+        "id": "goal-003-stay-friend",
+        "description": "高考后无论结果如何，都把和林晓的友谊保留下来。",
+        "type": "relational",
+        "subType": "友情",
+        "priority": 0.7,
+        "status": "active",
+        "originStoryTime": "2024-04",
+        "drivers": ["从小一起长大", "怕「分开后自然淡掉」"]
+      },
+      {
+        "id": "goal-003-province",
+        "description": "考上省内的师范院校。",
+        "type": "self",
+        "subType": "自我实现",
+        "priority": 0.65,
+        "status": "active",
+        "originStoryTime": "2023-09"
+      }
+    ],
+    "wealthLevel": 45,
+    "socialStatus": 60,
+    "emotionalState": {
+      "mood": "兴奋中带焦虑",
+      "stress": 0.6,
+      "energy": 0.85
+    }
+  },
+  "modules": {
+    "background": {
+      "birthplace": "本县",
+      "family": {
+        "structure": "nuclear",
+        "father": "县城中学语文老师",
+        "mother": "中学行政",
+        "atmosphere": "热闹、讲话多"
+      },
+      "education": [
+        { "stage": "junior_high", "school": "县三中" },
+        { "stage": "senior_high", "school": "县一中" }
+      ],
+      "formativeEvents": [
+        { "summary": "小学三年级和林晓做了同桌，从此一起上下学。", "ageOrYear": "9", "kind": "friendship" }
+      ],
+      "formativeRelations": [
+        { "role": "林晓", "description": "至今最稳定的朋友。", "currentStatus": "稳定" }
+      ],
+      "economicHistory": [
+        { "period": "童年", "level": 40 },
+        { "period": "高中", "level": 45 }
+      ]
+    },
+    "personality": {
+      "bigfive": {
+        "openness": 0.65,
+        "conscientiousness": 0.55,
+        "extraversion": 0.82,
+        "agreeableness": 0.78,
+        "neuroticism": 0.55,
+        "localTraits": {
+          "内敛-张扬": 0.6,
+          "理想-务实": 0.0
+        },
+        "dominantTraits": ["热情", "话多", "义气"]
+      },
+      "mbti": {
+        "type": "ESFJ",
+        "cognitiveFunctions": ["Fe", "Si", "Ne", "Ti"],
+        "tendencies": ["关心朋友的情绪", "对场面感敏感", "记得每个人的生日"],
+        "notes": "和林晓性格相反，是衬托角色。"
+      }
+    },
+    "appearance": {
+      "face": {
+        "eyes": "杏仁眼",
+        "skin": "偏暖",
+        "expressionDefault": "笑起来很明显"
+      },
+      "body": {
+        "heightCm": 158,
+        "build": "average",
+        "posture": "走路时常常拐胳膊勾林晓"
+      },
+      "aura": ["热闹", "亲近"],
+      "dressing": {
+        "style": "校服外搭浅色外套，常戴发箍",
+        "preferredColors": ["米", "粉", "鹅黄"]
+      },
+      "signature": [
+        "随身带糖",
+        "总爱往林晓书桌上贴小便签"
+      ]
+    },
+    "speech": {
+      "registerLevel": "low",
+      "dialect": "本地口音明显",
+      "catchphrases": ["唉哟", "你听我说", "真的"],
+      "preferredWords": ["真的", "你看", "我觉得", "唉哟"],
+      "avoidWords": ["也许", "好像"],
+      "rhetoric": ["排比", "夸张", "口语"],
+      "dialogueLength": "long",
+      "humorStyle": "warm"
+    },
+    "arc": {
+      "theme": "学会接受朋友会去远方",
+      "shape": "positive",
+      "fromState": {
+        "summary": "一个把好朋友当作生活底色的女生，不愿想分开的事。",
+        "dominantTraits": ["热闹", "依赖"],
+        "primaryGoalRef": "goal-003-stay-friend",
+        "wealthLevel": 45,
+        "emotionalState": "兴奋中带焦虑"
+      },
+      "toState": {
+        "summary": "依然热闹，但开始把「记得」当作和朋友的新连接方式。",
+        "dominantTraits": ["热闹", "义气", "更稳"],
+        "primaryGoalRef": "goal-003-stay-friend",
+        "wealthLevel": 45,
+        "emotionalState": "略平静"
+      },
+      "turningPoints": [
+        {
+          "id": "tp-003-talk",
+          "summary": "高考前一天和林晓在教室聊毕业，第一次说出「我怕你走了之后我就不重要了」。",
+          "storyTime": "2024-06-06",
+          "drivenBy": "internal_decision",
+          "expectedEffect": { "trait": { "稳": 0.15 } },
+          "tensionLevel": 3
+        }
+      ]
+    },
+    "trajectory": {
+      "mainLine": {
+        "summary": "作为衬托角色，在最后一章把「分别的不安」显性化，帮林晓的转变看得见。",
+        "milestones": [
+          { "id": "ml-003-01", "storyTime": "2024-05-15", "summary": "值日表上被替换出去" },
+          { "id": "ml-003-02", "storyTime": "2024-06-06", "summary": "和林晓的对话" }
+        ]
+      },
+      "branches": []
+    }
+  },
+  "memoryRefs": [],
+  "createdAt": "2026-05-10T11:00:00Z",
+  "updatedAt": "2026-05-13T09:00:00Z",
+  "tags": ["foil", "ESFJ"]
+}

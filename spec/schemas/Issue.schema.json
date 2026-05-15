@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/Issue.schema.json",
+  "title": "校验问题（Issue）",
+  "description": "校验器（ContinuityChecker、StyleAuditor、Validator 等）输出的一条问题记录。Issue 列表通过 GateDecision 在阶段间流转。",
+  "type": "object",
+  "required": ["id", "severity", "category", "ruleId", "message"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "问题 ID（同一次校验会话内唯一）",
+      "pattern": "^iss-[a-zA-Z0-9_-]{1,64}$"
+    },
+    "severity": {
+      "type": "string",
+      "description": "严重级别。critical 必拒；must 必须修订；should 应当修订；nice 可选修订；info 仅提示。",
+      "enum": ["critical", "must", "should", "nice", "info"]
+    },
+    "category": {
+      "type": "string",
+      "description": "问题分类",
+      "enum": [
+        "continuity",
+        "character_voice",
+        "relationship",
+        "goal",
+        "style",
+        "pacing",
+        "fact",
+        "time",
+        "presence",
+        "tabu",
+        "structure",
+        "schema",
+        "extension",
+        "policy",
+        "other"
+      ]
+    },
+    "ruleId": {
+      "type": "string",
+      "description": "对应的规则 ID（如 R-FACT-01、S-STYLE-01、X.vendor.xxx）。当为框架自身校验而非规则时，使用 'schema' / 'gate' / 'internal' 前缀。",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "message": {
+      "type": "string",
+      "description": "问题描述（中文）",
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "suggestion": {
+      "type": "string",
+      "description": "修复建议（中文）",
+      "maxLength": 2048
+    },
+    "location": {
+      "type": "object",
+      "description": "问题定位",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["scene", "paragraph", "line", "character", "relationship", "goal", "chapter", "beat", "fact", "schema_path", "global"]
+        },
+        "ref": {
+          "type": "string",
+          "description": "对应对象的 ID 或路径（如 scene-ch-ep01-02、scene-ch-ep01-02:para-3）",
+          "maxLength": 128
+        },
+        "spanStart": { "type": "integer", "minimum": 0 },
+        "spanEnd": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "context": {
+      "type": "object",
+      "description": "辅助上下文（便于人类理解）",
+      "additionalProperties": false,
+      "properties": {
+        "before": { "type": "string", "maxLength": 1024 },
+        "after": { "type": "string", "maxLength": 1024 },
+        "involvedCharacters": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$" },
+          "maxItems": 16
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "description": "支持本判断的证据，例如冲突的 Event ID、相矛盾的 Character 字段值",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "ref"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["event", "snapshot_field", "schema_path", "character_field", "relationship_field", "beat_field", "outline_node", "external"]
+          },
+          "ref": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "snippet": { "type": "string", "maxLength": 1024 }
+        }
+      },
+      "maxItems": 8
+    },
+    "autoFixable": {
+      "type": "boolean",
+      "description": "是否可由 Reviser Agent 自动修订（无需人工）",
+      "default": false
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "createdBy": {
+      "type": "string",
+      "description": "产出本 Issue 的 Agent / Validator ID",
+      "maxLength": 64
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+      "maxItems": 8
+    },
+    "resolution": {
+      "type": "object",
+      "description": "本 Issue 的解决记录（修订后更新）",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved", "wont_fix", "deferred"]
+        },
+        "resolvedBy": { "type": "string", "maxLength": 64 },
+        "resolvedAt": { "type": "string", "format": "date-time" },
+        "resolvedInDraftVersion": { "type": "integer", "minimum": 1 },
+        "note": { "type": "string", "maxLength": 1024 }
+      }
+    }
+  }
+}

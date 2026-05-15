@@ -1,0 +1,20 @@
+{
+  "id": "ext.style.campus-fresh",
+  "name": "校园清新风格",
+  "kind": "style_profile",
+  "version": "0.1.0",
+  "specVersion": ">=0.1.0 <1.0.0",
+  "description": "温暖、青涩、克制的抒情风格。常见于校园群像短篇。第三人称有限视角，过去时为主，句子中短偏多，对白比适中，节制使用比喻，意象常围绕校园日常（铃声、走廊、操场、自行车）。",
+  "tags": ["style", "campus", "fresh", "default-short"],
+  "provides": {
+    "styleProfile": "data/profile.json",
+    "exampleSnippets": "data/snippets.json"
+  },
+  "requires": {
+    "reads": [],
+    "llmTiers": ["medium"]
+  },
+  "priority": 50,
+  "enabled": true,
+  "scope": "global"
+}

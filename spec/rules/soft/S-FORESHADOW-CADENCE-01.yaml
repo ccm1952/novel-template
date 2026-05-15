@@ -1,0 +1,34 @@
+id: S-FORESHADOW-CADENCE-01
+name: 伏笔开 / 闭节奏均衡
+kind: soft
+severity: should
+category: structure
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [Chapter, Event]
+condition: |
+  长篇中 foreshadow 的开 / 闭节奏应当均衡，不应「前 1/3 集中开伏笔，后 1/3 集中回收」。具体阈值（默认 5 章为窗口）：
+
+  - 任意连续 5 章窗口内 (foreshadow_opened - foreshadow_closed) > +3 触发 should（开伏笔过多堆积）；
+  - 任意连续 5 章窗口内 (foreshadow_opened - foreshadow_closed) < -3 触发 should（突击回收）；
+  - 全篇 70% 进度点之后仍有 foreshadow_opened（除 outline.acceptableOpenHooks 显式声明外）触发 must（结尾还在开新伏笔）；
+  - 已 opened 的伏笔在 expectedClosureBy 后仍未 closed，触发 should；超出 2 章升级 must。
+
+  与 S-CHEKHOV-01 互补：S-CHEKHOV-01 侧重「是否回收」，本规则侧重「节奏均衡」。
+
+  本规则在 lengthCategory ∈ {novella, novel} 时为 should；短篇可降级为 nice。
+detection:
+  strategy: rule
+  via: track_foreshadow
+  fallbacks:
+    - via: longform-continuity-auditor
+message: |
+  发现伏笔开 / 闭节奏不均：连续多章只开不闭 / 只闭不开 / 结尾继续开新伏笔。
+suggestion: |
+  方案 A：把若干 foreshadow_opened 后延到后续章节；
+  方案 B：在堆积段落补 1-2 个 foreshadow_closed；
+  方案 C：把结尾段的新伏笔登记到 outline.acceptableOpenHooks。
+references:
+  - schemas/Event.schema.json
+  - schemas/StoryOutline.schema.json
+  - skills/track_foreshadow

@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/Chapter.schema.json",
+  "title": "章节（Chapter）",
+  "description": "章节级大纲条目。Stage 1.5 由 ChapterSplitter 产出，按 chapters/chapters.json 的数组形式存放。每个章节维护自己的状态字段，HITL 流程通过它流转。",
+  "type": "object",
+  "required": ["id", "projectId", "index", "title", "storyTimeStart", "storyTimeEnd", "participantIds", "outlineNodeIds", "actId", "actPosition", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "章节 ID，命名约定 ch-ep<2 位数字>",
+      "pattern": "^ch-ep[0-9]{2,4}$"
+    },
+    "projectId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+    "index": {
+      "type": "integer",
+      "description": "章节顺序号（从 1 开始）",
+      "minimum": 1,
+      "maximum": 999
+    },
+    "title": {
+      "type": "string",
+      "description": "章节标题（中文）",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "summary": {
+      "type": "string",
+      "description": "章节梗概（中文）",
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "storyTimeStart": {
+      "type": "string",
+      "description": "本章节故事内时间起点",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "storyTimeEnd": {
+      "type": "string",
+      "description": "本章节故事内时间终点",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "participantIds": {
+      "type": "array",
+      "description": "在场角色 ID 列表",
+      "items": { "type": "string", "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$" },
+      "minItems": 1,
+      "maxItems": 32
+    },
+    "primaryLocation": {
+      "type": "string",
+      "description": "主要发生地点",
+      "pattern": "^loc-[a-zA-Z0-9_-]{1,64}$"
+    },
+    "outlineNodeIds": {
+      "type": "array",
+      "description": "本章节覆盖的大纲节点 ID 列表（指向 StoryOutline.nodes）",
+      "items": { "type": "string", "pattern": "^node-[a-zA-Z0-9_-]{1,64}$" },
+      "minItems": 1
+    },
+    "actId": {
+      "type": "string",
+      "description": "本章节所属幕的 ID",
+      "pattern": "^act-[a-zA-Z0-9_-]{1,32}$"
+    },
+    "actPosition": {
+      "type": "string",
+      "description": "本章节在三幕结构中的功能定位",
+      "enum": ["setup", "development", "turn", "climax", "resolution"]
+    },
+    "tensionLevel": {
+      "type": "integer",
+      "description": "本章节的预期张力等级 1-5",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "estimatedWords": {
+      "type": "integer",
+      "description": "预估字数",
+      "minimum": 200,
+      "maximum": 50000
+    },
+    "actualWords": {
+      "type": "integer",
+      "description": "落盘后的实际字数",
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "pov": {
+      "type": "string",
+      "description": "本章节的视角 / 主导角色（角色 ID），可与全局 StyleProfile.pov 不同",
+      "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$"
+    },
+    "purpose": {
+      "type": "string",
+      "description": "本章节的叙事目的（中文）",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "expectedConflicts": {
+      "type": "array",
+      "description": "本章节期望出现的冲突点",
+      "items": { "type": "string", "minLength": 1, "maxLength": 256 },
+      "maxItems": 8
+    },
+    "expectedConsequences": {
+      "type": "array",
+      "description": "本章节结束后世界状态预期发生的变化（用于 ContinuityChecker）",
+      "items": { "type": "string", "minLength": 1, "maxLength": 256 },
+      "maxItems": 8
+    },
+    "beatIds": {
+      "type": "array",
+      "description": "本章节内的 Beat ID 列表（指向 beats/<chapterId>.json）",
+      "items": { "type": "string", "pattern": "^beat-[a-zA-Z0-9_-]+$" }
+    },
+    "sceneIds": {
+      "type": "array",
+      "description": "本章节包含的场景 ID 列表，drafts/<chapterId>/scene-XX.draft.md 中的 frontmatter.id",
+      "items": { "type": "string", "pattern": "^scene-[a-zA-Z0-9_-]+$" }
+    },
+    "subplotsTouched": {
+      "type": "array",
+      "description": "本章节推进的副线 ID 列表，对应 StoryOutline.subplots[].id。用于 S-SUBPLOT-INTERLEAVING-01 校验副线推进节奏。",
+      "items": { "type": "string", "pattern": "^sub-[a-zA-Z0-9_-]{1,64}$" },
+      "maxItems": 16
+    },
+    "status": {
+      "type": "string",
+      "description": "本章节当前状态（见 hitl-protocol.md 的状态机）",
+      "enum": [
+        "PLANNED",
+        "BEATS_READY",
+        "DRAFTING_DONE",
+        "AI_VALIDATING",
+        "AI_VALIDATED",
+        "AWAITING_HUMAN",
+        "HUMAN_DISCUSSING",
+        "HUMAN_REQUESTED_REVISION",
+        "REVISING",
+        "ESCALATED_TO_HUMAN",
+        "CONFIRMED",
+        "PERSISTED"
+      ]
+    },
+    "currentDraftVersion": {
+      "type": "integer",
+      "description": "当前修订版本号（v1, v2, …）",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "reviewSessionId": {
+      "type": "string",
+      "description": "对应的 ReviewSession ID",
+      "pattern": "^rs-[a-zA-Z0-9_-]+$"
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "confirmedAt": { "type": "string", "format": "date-time" },
+    "persistedAt": { "type": "string", "format": "date-time" },
+    "styleOverride": {
+      "type": "object",
+      "description": "本章节临时覆盖的风格字段（按 StyleProfile.schema.json 的子集）。仅在偶尔的特殊章节使用，不建议常态化。",
+      "additionalProperties": true
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2048
+    }
+  }
+}

@@ -1,0 +1,28 @@
+id: R-FACT-01
+name: 事实一致性
+kind: hard
+severity: critical
+category: continuity
+appliesTo:
+  stages: [drafting, ai-validation, qa, revision]
+  artifactTypes: [SceneDraft, Event]
+condition: |
+  文本中提及的所有事实（地名、所有权、谁说过 / 做过什么、谁在哪里、是否到过某地、谁知道某事），必须与
+  当前 WorldSnapshot 及 events.jsonl 中已记录的事实一致。
+  禁止出现：
+    - 与 Story Bible 中 WorldSetting.specialRules 矛盾的现象；
+    - 让某角色"已知"在该 storyTime 尚未发生 / 未传播到该角色的事件；
+    - 让某地点出现 WorldSetting 中未声明的元素，除非该元素被显式登记到 glossary。
+detection:
+  strategy: llm
+  via: detect_continuity_issues
+  fallbacks:
+    - via: continuity-checker
+message: |
+  发现违反事实一致性的内容：所述事实与世界状态不一致。
+suggestion: |
+  请改写为与 WorldSnapshot 一致的描述；如确需引入新事实，先在 Story Bible 中注册或追加一条 bible_revision 事件。
+references:
+  - schemas/WorldSnapshot.schema.json
+  - schemas/Event.schema.json
+  - spec/persistence.md

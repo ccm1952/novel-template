@@ -1,0 +1,30 @@
+id: R-IDENTITY-01
+name: 角色身份不变量
+kind: hard
+severity: critical
+category: continuity
+appliesTo:
+  stages: [drafting, ai-validation, qa, revision]
+  artifactTypes: [SceneDraft, Event]
+condition: |
+  Character.core 中的「身份不变量字段」在故事内不可发生变化，除非伴随一条显式的 bible_revision 事件：
+    - id / name（别名变化允许，但需 update aliases 字段）；
+    - gender（仅在世界规则允许时方可变化，需 bible_revision）；
+    - age.value / age.range（仅可单调增长，且必须与 storyTime 一致；不允许倒退）；
+    - age.stage（仅可正向推进 child → teen → young_adult → adult → middle_aged → elder）；
+    - occupation 仅可通过显式事件（job_change / time_skip）改变；
+    - background.birthplace / family.structure 不可变。
+detection:
+  strategy: rule
+  via: check_identity_invariants
+  fallbacks:
+    - via: continuity-checker
+message: |
+  发现某角色的身份不变量字段发生未授权变化。
+suggestion: |
+  方案 A：还原为 Bible 中的原始值；
+  方案 B：补一条 bible_revision 事件，并把变化写入 Character 的最新版本。
+references:
+  - schemas/Character.schema.json
+  - schemas/Event.schema.json
+  - skills/check_identity_invariants

@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/StoryBrief.schema.json",
+  "title": "故事立项简报（StoryBrief）",
+  "description": "Stage 0 Intake 阶段的产物。把用户的自由文本需求转化为结构化的写作目标，供后续准备阶段使用。",
+  "type": "object",
+  "required": ["id", "projectId", "createdAt", "genre", "lengthCategory", "language", "premise"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "本 brief 的唯一 ID",
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+    },
+    "projectId": {
+      "type": "string",
+      "description": "所属项目 ID",
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "rawInput": {
+      "type": "string",
+      "description": "用户的原始自由文本，便于回溯",
+      "maxLength": 8192
+    },
+    "genre": {
+      "type": "string",
+      "description": "题材标签（中文），如 校园群像、都市悬疑、科幻短篇",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "subgenres": {
+      "type": "array",
+      "description": "细分题材",
+      "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+      "maxItems": 8
+    },
+    "lengthCategory": {
+      "type": "string",
+      "description": "篇幅类别",
+      "enum": ["flash", "short", "novella", "novel"]
+    },
+    "targetWords": {
+      "type": "integer",
+      "description": "目标字数",
+      "minimum": 500,
+      "maximum": 5000000
+    },
+    "language": {
+      "type": "string",
+      "enum": ["zh-CN", "zh-TW", "en-US"]
+    },
+    "premise": {
+      "type": "string",
+      "description": "一句话核心设定 / 故事胚芽（中文）",
+      "minLength": 10,
+      "maxLength": 512
+    },
+    "themes": {
+      "type": "array",
+      "description": "主题关键词",
+      "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "moodKeywords": {
+      "type": "array",
+      "description": "情绪基调关键词，例如 温暖、压抑、诙谐、紧张",
+      "items": { "type": "string", "minLength": 1, "maxLength": 16 },
+      "maxItems": 8
+    },
+    "targetAudience": {
+      "type": "string",
+      "description": "目标读者群（中文）",
+      "maxLength": 128
+    },
+    "stylePreference": {
+      "type": "object",
+      "description": "用户的风格偏好；最终的 StyleProfile 由 StyleCurator 综合本字段与已有风格档案产出",
+      "additionalProperties": false,
+      "properties": {
+        "preferredStyleProfileId": {
+          "type": "string",
+          "description": "若用户指定使用某个已注册的风格扩展（如 ext.style.campus-fresh），填此字段",
+          "pattern": "^[a-zA-Z0-9_.-]+$"
+        },
+        "pov": {
+          "type": "string",
+          "description": "叙述人称",
+          "enum": ["first", "third_limited", "third_omniscient", "second", "mixed"]
+        },
+        "tense": {
+          "type": "string",
+          "enum": ["past", "present", "mixed"]
+        },
+        "tone": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 16 },
+          "maxItems": 8
+        },
+        "referenceWorks": {
+          "type": "array",
+          "description": "用户提及的参考作品（仅用于风格指引；不做大段引用）",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title"],
+            "properties": {
+              "title": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "author": { "type": "string", "maxLength": 64 },
+              "note": { "type": "string", "maxLength": 256 }
+            }
+          },
+          "maxItems": 16
+        }
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "description": "写作的硬性约束",
+      "additionalProperties": false,
+      "properties": {
+        "minCharacters": { "type": "integer", "minimum": 1, "maximum": 50 },
+        "maxCharacters": { "type": "integer", "minimum": 1, "maximum": 200 },
+        "minChapters": { "type": "integer", "minimum": 1, "maximum": 200 },
+        "maxChapters": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "contentRestrictions": {
+          "type": "array",
+          "description": "内容尺度的限制，例如 无暴力描写、避免成人内容",
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "maxItems": 16
+        },
+        "mustInclude": {
+          "type": "array",
+          "description": "必须出现的元素，例如 某地点、某角色类型、某情节",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "maxItems": 16
+        },
+        "mustAvoid": {
+          "type": "array",
+          "description": "必须避免的元素",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "maxItems": 16
+        }
+      }
+    },
+    "endingHint": {
+      "type": "object",
+      "description": "结局倾向（可选，作为 PlotArchitect 的指引；并不锁死结局）",
+      "additionalProperties": false,
+      "properties": {
+        "tone": {
+          "type": "string",
+          "description": "结局基调",
+          "enum": ["happy", "bittersweet", "tragic", "open", "neutral", "twist"]
+        },
+        "description": {
+          "type": "string",
+          "description": "用户对结局的简短描述（中文）",
+          "maxLength": 512
+        }
+      }
+    },
+    "characterHints": {
+      "type": "array",
+      "description": "用户希望出现的特定角色形象提示。仅是种子信息，CharacterDesigner 会基于此扩充。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role"],
+        "properties": {
+          "role": {
+            "type": "string",
+            "description": "角色定位（中文），例如 主角、配角、对手、引路人",
+            "maxLength": 32
+          },
+          "archetypeHint": {
+            "type": "string",
+            "description": "原型提示（中文）",
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "description": "用户提供的简短描述",
+            "maxLength": 512
+          }
+        }
+      },
+      "maxItems": 32
+    },
+    "settingHints": {
+      "type": "object",
+      "description": "世界观提示",
+      "additionalProperties": false,
+      "properties": {
+        "timeFrame": { "type": "string", "maxLength": 64 },
+        "place": { "type": "string", "maxLength": 64 },
+        "socialContext": { "type": "string", "maxLength": 256 },
+        "specialRules": {
+          "type": "array",
+          "description": "世界观特殊规则，例如 存在魔法、有时间循环",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "maxItems": 16
+        }
+      }
+    },
+    "notes": {
+      "type": "string",
+      "description": "其他备注",
+      "maxLength": 2048
+    }
+  }
+}

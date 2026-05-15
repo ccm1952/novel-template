@@ -1,0 +1,35 @@
+{
+  "id": "ext.character.arc.three-stage",
+  "name": "角色弧线模块（三段式）",
+  "kind": "agent_module",
+  "version": "0.1.0",
+  "specVersion": ">=0.1.0 <1.0.0",
+  "description": "为角色生成「起点 → 中段转折 → 终点」三段式弧线，写入 Character.modules.arc。",
+  "tags": ["character", "arc", "three-stage"],
+  "extends": {
+    "agent": "character-designer"
+  },
+  "provides": {
+    "hook": "arc",
+    "schemaPatch": "schema-ext.json",
+    "fields": [
+      "modules.arc.fromState",
+      "modules.arc.toState",
+      "modules.arc.turningPoints",
+      "modules.arc.theme",
+      "modules.arc.shape"
+    ]
+  },
+  "dependsOn": [
+    { "id": "ext.character.base", "version": "^0.1.0" }
+  ],
+  "requires": {
+    "reads": ["Character.core", "Character.modules.background", "Character.modules.personality", "StoryOutline?"],
+    "skills": ["generate_character_arc"],
+    "llmTiers": ["medium"]
+  },
+  "priority": 50,
+  "enabled": true,
+  "scope": "global",
+  "onFailure": "skip"
+}

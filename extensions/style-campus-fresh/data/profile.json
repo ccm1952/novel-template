@@ -1,0 +1,58 @@
+{
+  "extensionRef": "ext.style.campus-fresh",
+  "pov": "third_limited",
+  "tense": "past",
+  "narrativeVoice": {
+    "formality": "neutral",
+    "tone": ["温暖", "克制", "微抒情"],
+    "humor": "dry",
+    "lyricism": 0.5,
+    "distance": "neutral"
+  },
+  "lexical": {
+    "registerLevel": "written_neutral",
+    "preferredWords": ["铃声", "走廊", "操场", "白衬衫", "课桌", "黑板", "黄昏", "自行车", "夏天", "梧桐", "影子", "暑假"],
+    "avoidWords": ["卧槽", "丝滑", "破防", "yyds", "绝绝子", "炸裂", "整顿"],
+    "punctuationStyle": "standard_zh"
+  },
+  "syntax": {
+    "sentenceLength": {
+      "preferredAvg": 22,
+      "tolerance": 6,
+      "shortSentenceRatio": 0.4
+    },
+    "paragraphLength": {
+      "preferredAvg": 5,
+      "tolerance": 2
+    },
+    "dialogueRatio": {
+      "min": 0.3,
+      "max": 0.5
+    }
+  },
+  "rhetoric": {
+    "preferredDevices": ["环境衬托", "细节复现", "对比留白"],
+    "avoidDevices": ["夸张对比", "宏大议论"],
+    "metaphorDensity": 0.25
+  },
+  "dialogue": {
+    "naturalness": 0.7,
+    "tagStyle": "minimal",
+    "useActionBeats": true,
+    "lineFormat": "quoted_zh"
+  },
+  "pacingStyle": "balanced",
+  "sensoryEmphasis": ["visual", "auditory", "tactile"],
+  "exampleSnippets": [
+    {
+      "id": "snip-001",
+      "tags": ["开场", "黄昏"],
+      "sceneType": "atmosphere",
+      "text": "范例文本由扩展的 data/snippets.json 提供完整内容；此处仅留索引占位。"
+    }
+  ],
+  "userPreferences": {
+    "sensitivityLevel": "moderate",
+    "extraNotes": ""
+  }
+}

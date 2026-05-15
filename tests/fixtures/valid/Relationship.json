@@ -1,0 +1,18 @@
+{
+  "id": "rel-001-002",
+  "from": "ch-001",
+  "to": "ch-002",
+  "label": "acquaintance",
+  "metrics": {
+    "trust": 0.2,
+    "affection": 0.05,
+    "respect": 0.45,
+    "dependency": 0.0,
+    "rivalry": 0.0,
+    "intimacy": 0.05
+  },
+  "stage": "initial",
+  "history": [],
+  "secrets": [],
+  "createdAt": "2026-05-10T11:30:00Z"
+}

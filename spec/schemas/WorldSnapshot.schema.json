@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/WorldSnapshot.schema.json",
+  "title": "世界状态快照（WorldSnapshot）",
+  "description": "某个故事内时间点的世界状态切片。它是事件日志的物化视图，可以由 events.jsonl 重放重建。Scene Writer 在生成场景前会获取截至 storyTime 的快照作为上下文，避免 \"未来信息泄漏\"。",
+  "type": "object",
+  "required": ["projectId", "storyTime", "builtAt", "fromEventOffset", "characters", "relationships", "world"],
+  "additionalProperties": false,
+  "properties": {
+    "projectId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+    "storyTime": {
+      "type": "string",
+      "description": "本快照对应的故事内时间。所有 storyTime ≤ 本字段的事件已被应用。",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "builtAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "本快照的物化时间（实际写入时间）"
+    },
+    "fromEventOffset": {
+      "type": "integer",
+      "description": "重放起点的事件 offset（在 events.jsonl 中的字节偏移或自增序号）",
+      "minimum": 0
+    },
+    "throughEventOffset": {
+      "type": "integer",
+      "description": "重放截止到的事件 offset（含），便于做增量重放",
+      "minimum": 0
+    },
+    "characters": {
+      "type": "object",
+      "description": "角色状态字典，key 为 character ID，value 为该角色截至 storyTime 的 Character（含 modules）的精简快照。仅保留与决策 / 写作相关的可变字段。",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "wealthLevel": { "type": "number", "minimum": 0, "maximum": 100 },
+          "socialStatus": { "type": "number", "minimum": 0, "maximum": 100 },
+          "emotionalState": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "currentLocation": {
+            "type": "string",
+            "description": "当前所在地点 ID",
+            "pattern": "^loc-[a-zA-Z0-9_-]{1,64}$"
+          },
+          "activeGoals": {
+            "type": "array",
+            "description": "当前 active 状态的 goal ID 列表",
+            "items": { "type": "string", "pattern": "^goal-[a-zA-Z0-9_-]{1,64}$" }
+          },
+          "traitsCurrent": {
+            "type": "object",
+            "description": "当前已演化的特质数值快照（key 为特质名）",
+            "additionalProperties": { "type": "number" }
+          },
+          "knownFacts": {
+            "type": "array",
+            "description": "该角色当前知道的事实（事件 ID 列表，用于检测信息泄漏）",
+            "items": { "type": "string" }
+          },
+          "stageOfLife": {
+            "type": "string",
+            "enum": ["child", "teen", "young_adult", "adult", "middle_aged", "elder"]
+          }
+        }
+      }
+    },
+    "relationships": {
+      "type": "object",
+      "description": "关系状态字典，key 为 'fromId->toId'，value 为该关系当前的 metrics + label",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "metrics"],
+        "properties": {
+          "label": { "type": "string", "maxLength": 32 },
+          "metrics": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "trust": { "type": "number", "minimum": -1, "maximum": 1 },
+              "affection": { "type": "number", "minimum": -1, "maximum": 1 },
+              "respect": { "type": "number", "minimum": -1, "maximum": 1 },
+              "dependency": { "type": "number", "minimum": -1, "maximum": 1 },
+              "rivalry": { "type": "number", "minimum": 0, "maximum": 1 },
+              "intimacy": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          },
+          "stage": { "type": "string", "maxLength": 32 }
+        }
+      }
+    },
+    "world": {
+      "type": "object",
+      "description": "世界状态当前快照（场所活跃度、社会环境变化等）",
+      "additionalProperties": false,
+      "properties": {
+        "calendarToday": {
+          "type": "string",
+          "description": "故事内的当前日期",
+          "maxLength": 64
+        },
+        "currentEra": { "type": "string", "maxLength": 64 },
+        "locationsActive": {
+          "type": "array",
+          "description": "已被故事激活（出现过）的地点 ID",
+          "items": { "type": "string", "pattern": "^loc-[a-zA-Z0-9_-]{1,64}$" }
+        },
+        "publicFacts": {
+          "type": "array",
+          "description": "已成为 \"公共信息\" 的事实（所有相关角色都知道）",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["description", "since"],
+            "properties": {
+              "description": { "type": "string", "minLength": 1, "maxLength": 512 },
+              "since": { "type": "string", "maxLength": 64 },
+              "sourceEventId": { "type": "string" }
+            }
+          }
+        },
+        "openHooks": {
+          "type": "array",
+          "description": "尚未被回收的伏笔（来自 Beat.foreshadows）",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "description"],
+            "properties": {
+              "id": { "type": "string", "maxLength": 64 },
+              "description": { "type": "string", "minLength": 1, "maxLength": 512 },
+              "introducedAt": { "type": "string", "maxLength": 64 }
+            }
+          }
+        }
+      }
+    },
+    "completedOutlineNodeIds": {
+      "type": "array",
+      "description": "已被完成的大纲节点 ID 列表（用于结局可达性校验）",
+      "items": { "type": "string", "pattern": "^node-[a-zA-Z0-9_-]{1,64}$" }
+    },
+    "completedChapterIds": {
+      "type": "array",
+      "description": "已 PERSISTED 的章节 ID 列表",
+      "items": { "type": "string", "pattern": "^ch-ep[0-9]{2,4}$" }
+    },
+    "hash": {
+      "type": "string",
+      "description": "快照内容的稳定哈希，用于 CI 比对（删除快照重放后是否一致）",
+      "maxLength": 128
+    }
+  }
+}

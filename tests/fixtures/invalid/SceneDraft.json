@@ -1,0 +1,36 @@
+{
+  "id": "scene-ep01-01",
+  "projectId": "short-story-001",
+  "chapterId": "ch-ep01",
+  "beatId": "beat-ep01-01",
+  "draftVersion": 1,
+  "status": "CONFIRMED",
+  "storyTime": "2024-05-15T17:30:00",
+  "duration": "约 10 分钟",
+  "location": "loc-classroom-001",
+  "participants": [
+    "ch-001"
+  ],
+  "pov": "ch-001",
+  "snapshotRef": "state/snapshots/2024-05-15T17-30.json",
+  "styleSnapshotHash": "sha256:demo-style-001",
+  "wordCount": 320,
+  "intents": [
+    {
+      "characterId": "ch-001",
+      "actionSummary": "收拾自己的卷子；下意识地观察空教室。",
+      "emotion": "平静",
+      "drivenByGoalId": "goal-001-memory",
+      "internalConflict": "想独处又怕一个人留太久。"
+    }
+  ],
+  "beatsCovered": [
+    "beat-ep01-01-mood"
+  ],
+  "generatedAt": "2026-05-13T14:00:00Z",
+  "generatedBy": {
+    "agentId": "scene-writer",
+    "promptVersion": "v1",
+    "tier": "medium"
+  }
+}

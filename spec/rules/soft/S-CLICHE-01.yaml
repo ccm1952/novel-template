@@ -1,0 +1,26 @@
+id: S-CLICHE-01
+name: 陈词滥调与网络流行语
+kind: soft
+severity: should
+category: style
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [SceneDraft]
+condition: |
+  场景正文中以下类别的密度（每千字出现次数）应满足：
+    - 网络流行语 / 时代敏感词：≤ 0.2（默认词表 + StyleProfile.lexical.avoidWords）；
+    - 烂俗比喻（如「心如刀绞」「眼睛像两泓秋水」）：≤ 0.5；
+    - 滥用副词 / 程度词（真的 / 其实 / 简直 / 非常 / 特别）：≤ 4。
+  以上阈值可由 Project rules.override 调整；写明显口语 / 调侃风格时（StyleProfile.narrativeVoice.humor=playful）副词上限自动上浮到 8。
+detection:
+  strategy: deterministic
+  via: detect_cliche
+message: |
+  发现陈词滥调 / 网络流行语 / 滥用副词的密度超出阈值。
+suggestion: |
+  - 替换烂俗比喻为更具体的细节；
+  - 删除「真的 / 其实 / 简直」等多余副词；
+  - 把网络词替换成与时代相符的中性表达。
+references:
+  - schemas/StyleProfile.schema.json
+  - spec/skills/detect_cliche/SKILL.md

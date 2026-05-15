@@ -1,0 +1,21 @@
+id: S-PACE-01
+name: 张力曲线连续 3 项不为 1
+kind: soft
+severity: should
+category: pacing
+appliesTo:
+  stages: [chapter-split, beat-planning, qa]
+  artifactTypes: [Chapter, Beat]
+condition: |
+  连续 3 个章节 / Beat 的 tensionLevel 都为 1 时视为节奏过平。
+  当读者预期"日常感"的中长篇章节段落时，可通过 Project rules.override 调整严重级或 disable。
+detection:
+  strategy: deterministic
+  via: pace_check
+message: |
+  连续 3 项张力等级为 1，可能导致节奏过平。
+suggestion: |
+  在中间至少插入一个张力 ≥ 2 的小起伏（可以是误解、悬念铺垫、价值观冲突），或合并相邻章节。
+references:
+  - schemas/Chapter.schema.json
+  - spec/skills/pace_check/SKILL.md

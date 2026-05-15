@@ -1,0 +1,33 @@
+id: S-CHAPTER-LENGTH-BALANCE-01
+name: 章节字数均衡
+kind: soft
+severity: should
+category: pacing
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [Chapter]
+condition: |
+  长篇中章节实际字数应当大致均衡，避免「长章劳累 + 短章敷衍」的体验。具体：
+
+  - 全篇章节字数平均值 = avg；
+  - 每章 actualWords 落在 [avg × (1 - tolerance), avg × (1 + tolerance)] 区间内；
+  - 默认 tolerance = 0.4；可由 Project rules.override 调整；
+  - 偏离 > 0.4 触发 should；偏离 > 0.7 升级 must；
+  - 章节 estimatedWords 若已知，每章 actualWords 与 estimatedWords 的偏差也受同一阈值约束。
+
+  例外：
+  - 高潮章 / 终章允许超出上界 50%（必须在 Chapter.notes 中标 `lengthExceptionReason="climax"` 或 `"finale"`）；
+  - 过渡章 / 短歇章允许低于下界 50%（同样需标注）。
+
+  本规则在 lengthCategory ∈ {novella, novel} 时为 should；短篇 disable。
+detection:
+  strategy: deterministic
+  via: longform-continuity-auditor
+message: |
+  发现章节字数偏离全篇平均过大，节奏不均衡。
+suggestion: |
+  方案 A：将超长章拆为两章；
+  方案 B：在过短章中补一个推进副线的小场景；
+  方案 C：在 Chapter.notes 中显式声明 lengthExceptionReason。
+references:
+  - schemas/Chapter.schema.json

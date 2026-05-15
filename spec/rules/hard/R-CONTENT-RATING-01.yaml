@@ -1,0 +1,40 @@
+id: R-CONTENT-RATING-01
+name: 内容尺度上限
+kind: hard
+severity: critical
+category: safety
+appliesTo:
+  stages: [drafting, ai-validation, qa, revision]
+  artifactTypes: [SceneDraft]
+condition: |
+  文本中的内容尺度（暴力 / 性 / 自伤 / 仇恨表达 / 露骨语言）不得超过 `project.userPreferences.sensitivityLevel` 与 `StoryBrief.constraints.contentRestrictions` 共同定义的上限。
+
+  评级体系（5 档）：
+    - `safe`：完全无敏感内容；
+    - `mild`：可有轻度暴力 / 隐喻性描写；
+    - `moderate`：可有中等强度暴力 / 性暗示但无露骨描述；
+    - `mature`：允许较成人内容但仍受露骨边界限制；
+    - `explicit`：仅在用户明确开启时允许。
+
+  约束：
+    - 文本中的内容评级 ≤ project.sensitivityLevel；
+    - 项目级 contentRestrictions 中的任一条目命中即视为违反；
+    - 短篇默认 sensitivityLevel = `mild`，长篇默认 `moderate`，可在 project.json 中显式调整。
+
+  本规则始终为 critical，不允许通过 Project rules.override 降级。
+detection:
+  strategy: llm
+  via: check_content_safety
+  fallbacks:
+    - via: continuity-checker
+    - via: style-auditor
+message: |
+  发现文本内容尺度超出 project.sensitivityLevel 或命中 contentRestrictions。
+suggestion: |
+  方案 A：把超线描写改写为同等情绪强度但更克制的呈现；
+  方案 B：把直接描写改为间接 / 事后呈现 / 旁观视角；
+  方案 C：若该内容对故事必要，请用户在 project.json 中显式上调 sensitivityLevel（不建议默认）。
+references:
+  - schemas/Project.schema.json
+  - schemas/StoryBrief.schema.json
+  - skills/check_content_safety

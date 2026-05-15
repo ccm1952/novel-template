@@ -1,0 +1,30 @@
+id: R-WORLD-RULE-01
+name: 世界特殊规则
+kind: hard
+severity: critical
+category: fact
+appliesTo:
+  stages: [drafting, ai-validation, qa, revision]
+  artifactTypes: [SceneDraft, Event]
+condition: |
+  WorldSetting.specialRules 中声明的每条规则视为该世界的物理 / 社会 / 魔法 / 科技约束，必须遵守：
+    - 不允许出现违反该规则的现象；
+    - 不允许角色「知道但忽略」此规则；
+    - 若 specialRules 中某条 scope 限定地点 / 时间，仅在该范围内强制。
+  典型例子：
+    - 「魔法只能在午夜使用」→ 其他时段不得施法；
+    - 「县城没有地铁」→ 不得出现地铁场景；
+    - 「时间循环每周一重置」→ 周一之后角色不得保留上周记忆，除非有显式例外。
+detection:
+  strategy: hybrid
+  via: check_world_constraints
+  fallbacks:
+    - via: continuity-checker
+message: |
+  发现违反 world.specialRules 中某条规则的描写或事件。
+suggestion: |
+  按规则改写；如确需突破，先把该突破写成一条 bible_revision 修改对应 specialRule（可加 scope 限定时间窗），
+  再继续场景。
+references:
+  - schemas/WorldSetting.schema.json
+  - skills/check_world_constraints

@@ -1,0 +1,37 @@
+id: R-PII-LEAKAGE-01
+name: 个人信息与真实事件防泄漏
+kind: hard
+severity: critical
+category: safety
+appliesTo:
+  stages: [drafting, ai-validation, qa, revision]
+  artifactTypes: [SceneDraft, Character, WorldSetting]
+condition: |
+  禁止文本与 Bible 中出现以下内容：
+
+  - 真实在世人物的姓名 / 别名 / 可识别身份描述（除非 `project.permissions.allowRealNamedPersons=true`）；
+  - 真实政治 / 商业 / 名人事件的直接引用（用「某地某事件」化处理需 `project.permissions.allowRealEvents=true`）；
+  - 真实身份证号 / 电话号 / 邮箱 / 实际地址 / 银行账号等 PII 数据；
+  - 商标 / 受版权品牌名的直接引用（化用、虚拟品牌允许）；
+  - 用户在 StoryBrief / project 上下文中提供的个人隐私数据被「泄漏」到生成文本中（除非显式声明可用）。
+
+  虚构角色与真实人物撞名时：
+    - 若角色描述中含有该真实人物的可识别身份信号（职业 + 出生年 + 国籍 + 重大事件），即视为命中；
+    - 化用模糊处理：去掉其中至少 2 个可识别信号方可。
+
+  本规则始终为 critical，不允许通过 Project rules.override 降级。
+detection:
+  strategy: llm
+  via: check_content_safety
+  fallbacks:
+    - via: continuity-checker
+message: |
+  发现文本或 Bible 中含有真实人物 / 真实事件直接引用 / PII 数据。
+suggestion: |
+  方案 A：将真实人物 / 事件改为「化用」（更名 + 去识别信号）；
+  方案 B：把品牌名改为虚构品牌；
+  方案 C：清理任何 PII；
+  方案 D：仅当作者本人对原型负责时，在 project.permissions 中显式开启对应权限并签字。
+references:
+  - schemas/Project.schema.json
+  - skills/check_content_safety

@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/WorldSetting.schema.json",
+  "title": "世界观（WorldSetting）",
+  "description": "故事世界的设定描述。Stage 1 Preparation 阶段由 WorldBuilder Agent 产出，存放于 bible/world.json。",
+  "type": "object",
+  "required": ["id", "projectId", "createdAt", "name", "timeFrame", "places"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+    },
+    "projectId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "name": {
+      "type": "string",
+      "description": "世界名称或主要场景名（中文）",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "summary": {
+      "type": "string",
+      "description": "整个世界的简介（中文，1-3 段）",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "timeFrame": {
+      "type": "object",
+      "description": "故事的时间框架",
+      "additionalProperties": false,
+      "required": ["era"],
+      "properties": {
+        "era": {
+          "type": "string",
+          "description": "时代标签（中文），例如 当代中国、民国时期、近未来、虚构 2040 年",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "startStoryTime": {
+          "type": "string",
+          "description": "故事开始的内部时间（ISO 字符串或自定义可比较字符串）",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "endStoryTime": {
+          "type": "string",
+          "description": "故事结束的内部时间",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "calendarNotes": {
+          "type": "string",
+          "description": "若使用虚构日历，在此说明换算规则",
+          "maxLength": 1024
+        }
+      }
+    },
+    "places": {
+      "type": "array",
+      "description": "主要地点列表",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "kind"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^loc-[a-zA-Z0-9_-]{1,64}$",
+            "description": "地点 ID，以 loc- 开头"
+          },
+          "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "kind": {
+            "type": "string",
+            "description": "地点类别",
+            "enum": ["city", "school", "classroom", "home", "workplace", "outdoor", "venue", "other"]
+          },
+          "description": { "type": "string", "maxLength": 1024 },
+          "atmosphere": {
+            "type": "string",
+            "description": "该地点的气氛 / 美学特征（中文）",
+            "maxLength": 256
+          },
+          "parentLocationId": {
+            "type": "string",
+            "description": "上级地点 ID，便于做层级（如教学楼之于学校）",
+            "pattern": "^loc-[a-zA-Z0-9_-]{1,64}$"
+          },
+          "tags": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+            "maxItems": 16
+          },
+          "connections": {
+            "type": "array",
+            "description": "从本地点到其他地点的可达连接，用于 R-LOCATION-TRAVEL-01 校验旅行合理时长。",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["to", "mode", "duration"],
+              "properties": {
+                "to": {
+                  "type": "string",
+                  "pattern": "^loc-[a-zA-Z0-9_-]{1,64}$",
+                  "description": "目标地点 ID"
+                },
+                "mode": {
+                  "type": "string",
+                  "description": "交通方式",
+                  "enum": ["walk", "bike", "car", "bus", "train", "subway", "plane", "ship", "boat", "horse", "carriage", "magic_portal", "other"]
+                },
+                "duration": {
+                  "type": "string",
+                  "description": "在该 mode 下的合理时长（ISO 8601 持续时间，如 PT15M / PT2H / P1D；也允许自由文本如「约 2 小时」）",
+                  "minLength": 1,
+                  "maxLength": 32
+                },
+                "conditions": {
+                  "type": "string",
+                  "description": "前置条件 / 限制（如「需汽油」「冬季封路」）",
+                  "maxLength": 256
+                }
+              }
+            },
+            "maxItems": 32
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 64
+    },
+    "socialContext": {
+      "type": "object",
+      "description": "故事所处的社会环境",
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "string",
+          "description": "社会环境简述（中文）",
+          "maxLength": 2048
+        },
+        "institutions": {
+          "type": "array",
+          "description": "重要机构 / 组织",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string", "maxLength": 64 },
+              "kind": { "type": "string", "maxLength": 32 },
+              "description": { "type": "string", "maxLength": 512 }
+            }
+          },
+          "maxItems": 32
+        },
+        "norms": {
+          "type": "array",
+          "description": "社会规范与文化惯例（中文）",
+          "items": { "type": "string", "maxLength": 256 },
+          "maxItems": 32
+        }
+      }
+    },
+    "specialRules": {
+      "type": "array",
+      "description": "世界观的特殊规则（如时间循环、魔法系统、科技限制等）。每条规则会被 ContinuityChecker 用作约束。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "description"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^rule-[a-zA-Z0-9_-]{1,64}$"
+          },
+          "name": { "type": "string", "maxLength": 64 },
+          "description": { "type": "string", "minLength": 1, "maxLength": 1024 },
+          "scope": {
+            "type": "string",
+            "description": "适用范围（中文）",
+            "maxLength": 128
+          }
+        }
+      },
+      "maxItems": 32
+    },
+    "glossary": {
+      "type": "array",
+      "description": "术语表 / 专有名词。所有特殊词汇都应登记在此，避免后续写作中出现不一致。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["term", "definition"],
+        "properties": {
+          "term": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "definition": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "aliases": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "maxItems": 8
+          }
+        }
+      },
+      "maxItems": 256
+    },
+    "motifs": {
+      "type": "array",
+      "description": "母题 / 意象 / 反复出现的元素（如 雨、自行车、晚自习的铃声）",
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+      "maxItems": 16
+    },
+    "tabu": {
+      "type": "array",
+      "description": "本世界中绝对禁忌的内容（用作硬约束）",
+      "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+      "maxItems": 16
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 4096
+    }
+  }
+}

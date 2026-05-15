@@ -1,0 +1,185 @@
+{
+  "id": "ch-002",
+  "projectId": "short-story-001",
+  "name": "陈舟",
+  "aliases": [],
+  "core": {
+    "roleInStory": "deuteragonist",
+    "gender": "male",
+    "age": {
+      "value": 18,
+      "stage": "teen"
+    },
+    "occupation": "高三学生（物理课代表）",
+    "shortDescription": "话很少、动作有条理的男生；理科尖子，但很少抢话。",
+    "values": ["守序", "克制", "尊重边界"],
+    "goals": [
+      {
+        "id": "goal-002-university",
+        "description": "稳定考入一所工科院校，学应用物理。",
+        "type": "self",
+        "subType": "自我实现",
+        "priority": 0.85,
+        "status": "active",
+        "originStoryTime": "2022-09",
+        "drivers": ["对物理的真实兴趣", "父亲对工程类工作的偏好"],
+        "obstacles": ["语文相对薄弱"]
+      },
+      {
+        "id": "goal-002-record",
+        "description": "在高考前把这一年自己研究的几道题完整记录下来。",
+        "type": "ideological",
+        "subType": "自我交付",
+        "priority": 0.5,
+        "status": "active",
+        "originStoryTime": "2024-03"
+      }
+    ],
+    "wealthLevel": 30,
+    "socialStatus": 45,
+    "emotionalState": {
+      "mood": "平静",
+      "stress": 0.45,
+      "energy": 0.7,
+      "note": "对高考有把握；唯一的隐性焦虑是不知道该怎么和不熟的人告别。"
+    }
+  },
+  "modules": {
+    "background": {
+      "birthplace": "本县下属镇",
+      "family": {
+        "structure": "nuclear",
+        "father": "县城修车铺的老板，沉默寡言。",
+        "mother": "全职操持家务，性格细致。",
+        "atmosphere": "整洁、规则感强"
+      },
+      "education": [
+        { "stage": "junior_high", "school": "镇中学", "achievements": "中考前 5%" },
+        { "stage": "senior_high", "school": "县一中", "achievements": "理科年级前 10%" }
+      ],
+      "formativeEvents": [
+        { "summary": "初二第一次自己把家里钟拆开装回，从此对结构与规律着迷。", "ageOrYear": "13", "kind": "discovery", "impactSummary": "形成「先理解结构，再决定要不要喜欢」的习惯。" },
+        { "summary": "高一寒假帮父亲在修车铺干了一个月，记下每一种工具的位置。", "ageOrYear": "16", "kind": "family", "impactSummary": "强化了「守序」的核心价值。" }
+      ],
+      "formativeRelations": [
+        { "role": "父亲", "description": "互相不爱说话，但每次回家陈舟会自然帮忙归位工具。", "currentStatus": "稳定" }
+      ],
+      "economicHistory": [
+        { "period": "童年", "level": 20 },
+        { "period": "高中", "level": 30 }
+      ]
+    },
+    "personality": {
+      "bigfive": {
+        "openness": 0.55,
+        "conscientiousness": 0.85,
+        "extraversion": 0.30,
+        "agreeableness": 0.55,
+        "neuroticism": 0.30,
+        "localTraits": {
+          "内敛-张扬": -0.5,
+          "理想-务实": 0.5
+        },
+        "dominantTraits": ["条理", "克制", "实事求是", "可靠"]
+      },
+      "mbti": {
+        "type": "ISTP",
+        "cognitiveFunctions": ["Ti", "Se", "Ni", "Fe"],
+        "tendencies": ["分析", "动手", "对无效社交免疫", "在熟悉领域有耐心"],
+        "notes": "在物理题上能解释得很清楚，但在情感话题上几乎不主动开口。"
+      }
+    },
+    "appearance": {
+      "face": {
+        "eyes": "双眼皮，眉骨偏高",
+        "skin": "略黑",
+        "expressionDefault": "近乎没有表情，但听人说话时会微微点头"
+      },
+      "body": {
+        "heightCm": 178,
+        "build": "athletic",
+        "posture": "坐姿端正，几乎不靠椅背"
+      },
+      "aura": ["可靠", "略疏离"],
+      "dressing": {
+        "style": "校服规整；穿外套时袖子常卷到肘部以下",
+        "preferredColors": ["藏青", "灰", "白"]
+      },
+      "signature": [
+        "听课时把笔横在课本上，不放进笔袋",
+        "走路速度比同学略快但不显急"
+      ]
+    },
+    "speech": {
+      "registerLevel": "neutral",
+      "dialect": "标准普通话偶有本地口音",
+      "catchphrases": ["可以", "嗯，是这样"],
+      "preferredWords": ["其实", "可以", "如果", "也行"],
+      "avoidWords": ["绝对", "肯定", "废话"],
+      "rhetoric": ["短句", "直陈", "偶尔自嘲"],
+      "dialogueLength": "short",
+      "humorStyle": "dry"
+    },
+    "arc": {
+      "theme": "学会以「不解释」的方式给出在意",
+      "shape": "positive",
+      "fromState": {
+        "summary": "一个把感情藏在动作背后、不愿主动表达的男生。",
+        "dominantTraits": ["守序", "克制"],
+        "primaryGoalRef": "goal-002-university",
+        "wealthLevel": 30,
+        "emotionalState": "平静"
+      },
+      "toState": {
+        "summary": "依然不爱说，但学会用一个动作（借伞 / 留题）让对方感觉到「他记得」。",
+        "dominantTraits": ["守序", "克制", "可靠"],
+        "primaryGoalRef": "goal-002-record",
+        "wealthLevel": 30,
+        "emotionalState": "平静而温度更高一点"
+      },
+      "turningPoints": [
+        {
+          "id": "tp-002-umbrella",
+          "summary": "雨天主动把伞借给林晓，自己走更远的路回家。",
+          "storyTime": "2024-05-17",
+          "drivenBy": "internal_decision",
+          "expectedEffect": { "trait": { "在意": 0.2 } },
+          "tensionLevel": 2
+        },
+        {
+          "id": "tp-002-blackboard",
+          "summary": "高考前一天，把多次讨论过的一道数学题的特解写在黑板上。",
+          "storyTime": "2024-06-06",
+          "drivenBy": "internal_decision",
+          "expectedEffect": { "goal": "goal-002-record 部分完成" },
+          "tensionLevel": 3
+        }
+      ]
+    },
+    "trajectory": {
+      "mainLine": {
+        "summary": "用三个不解释的动作，从「不被记住」变成「也许会被记住」。",
+        "milestones": [
+          { "id": "ml-002-01", "storyTime": "2024-05-15", "summary": "值日相遇" },
+          { "id": "ml-002-02", "storyTime": "2024-05-17", "summary": "借伞" },
+          { "id": "ml-002-03", "storyTime": "2024-06-06", "summary": "黑板特解" }
+        ]
+      },
+      "branches": [
+        {
+          "id": "br-002-silent",
+          "label": "完全沉默的分支",
+          "summary": "如果借伞那天他没多想，故事会停留在很表面的同学关系上。",
+          "divergencePoint": { "kind": "arc_turning_point", "ref": "tp-002-umbrella" },
+          "endStateSketch": "高考后两人在校门口擦肩，互相微微点头，再无后续。",
+          "probability": 0.4,
+          "triggers": ["陈舟当天有伞但不借"]
+        }
+      ]
+    }
+  },
+  "memoryRefs": [],
+  "createdAt": "2026-05-10T11:00:00Z",
+  "updatedAt": "2026-05-13T09:00:00Z",
+  "tags": ["副主角", "ISTP", "理科"]
+}

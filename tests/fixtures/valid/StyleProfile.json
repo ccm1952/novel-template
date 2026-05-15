@@ -1,0 +1,102 @@
+{
+  "id": "style-001",
+  "projectId": "short-story-001",
+  "createdAt": "2026-05-10T12:30:00Z",
+  "updatedAt": "2026-05-12T16:00:00Z",
+  "extensionRef": "ext.style.campus-fresh",
+  "name": "教室最后一排・风格档案",
+  "description": "在 ext.style.campus-fresh 之上叠加「不说出口」的克制偏好。",
+  "pov": "third_limited",
+  "tense": "past",
+  "narrativeVoice": {
+    "formality": "neutral",
+    "tone": [
+      "温暖",
+      "克制",
+      "微抒情"
+    ],
+    "humor": "dry",
+    "lyricism": 0.5,
+    "distance": "neutral"
+  },
+  "lexical": {
+    "registerLevel": "written_neutral",
+    "preferredWords": [
+      "铃声",
+      "走廊",
+      "操场",
+      "白衬衫",
+      "课桌",
+      "黑板",
+      "黄昏",
+      "自行车",
+      "梧桐",
+      "影子",
+      "粉笔"
+    ],
+    "avoidWords": [
+      "卧槽",
+      "破防",
+      "yyds",
+      "绝绝子",
+      "炸裂",
+      "整顿"
+    ],
+    "punctuationStyle": "standard_zh"
+  },
+  "syntax": {
+    "sentenceLength": {
+      "preferredAvg": 22,
+      "tolerance": 6,
+      "shortSentenceRatio": 0.4
+    },
+    "paragraphLength": {
+      "preferredAvg": 5,
+      "tolerance": 2
+    },
+    "dialogueRatio": {
+      "min": 0.25,
+      "max": 0.45
+    }
+  },
+  "rhetoric": {
+    "preferredDevices": [
+      "环境衬托",
+      "细节复现",
+      "对比留白"
+    ],
+    "avoidDevices": [
+      "夸张对比",
+      "宏大议论"
+    ],
+    "metaphorDensity": 0.25
+  },
+  "dialogue": {
+    "naturalness": 0.7,
+    "tagStyle": "minimal",
+    "useActionBeats": true,
+    "lineFormat": "quoted_zh"
+  },
+  "pacingStyle": "balanced",
+  "sensoryEmphasis": [
+    "visual",
+    "auditory",
+    "tactile"
+  ],
+  "exampleSnippets": [
+    {
+      "id": "snip-001",
+      "tags": [
+        "开场",
+        "黄昏",
+        "教室"
+      ],
+      "sceneType": "atmosphere",
+      "text": "傍晚的教室里只剩下他一个人。窗外的梧桐被风一吹，光从叶缝里漏下来，落在最后一排的课桌上，斑斑驳驳。"
+    }
+  ],
+  "userPreferences": {
+    "sensitivityLevel": "moderate",
+    "extraNotes": "本作严格遵守「不说出口」的隐性原则：禁止出现告白、承诺等显性宣示；所有「在意」必须通过具体动作传递。"
+  }
+}

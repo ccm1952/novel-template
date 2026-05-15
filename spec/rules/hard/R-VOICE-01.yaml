@@ -1,0 +1,31 @@
+id: R-VOICE-01
+name: 角色台词与声音一致性
+kind: hard
+severity: critical
+category: character_voice
+appliesTo:
+  stages: [drafting, ai-validation, qa, revision]
+  artifactTypes: [SceneDraft]
+condition: |
+  每个角色的台词（含对白与内心独白）必须与该角色 Character.modules.speech 的设定一致，包括：
+    - registerLevel（口语 / 书面 / 文言 等级别）；
+    - dialect / 方言惯用；
+    - preferredWords 应当出现的频率 ≥ StyleProfile 或角色档案要求；
+    - avoidWords 必须不出现；
+    - dialogueLength（short / medium / long）单条台词长度区间；
+    - rhetoric 风格倾向（短句 / 直陈 / 自嘲 等）。
+  特别：角色 personality（如 INFP / ISTP）相反时，禁止两个角色台词风格趋同。
+detection:
+  strategy: llm
+  via: voice_consistency_check
+  fallbacks:
+    - via: scene-writer (内部自检)
+message: |
+  发现某角色台词与 Character.modules.speech 设定不一致：偏离了 registerLevel / dialect / preferredWords / avoidWords 或 dialogueLength 任意一项。
+suggestion: |
+  按角色 speech 模块重写该角色的台词；如确需突破，请在 Character 上记录一次显式的「破例」备注，
+  并把该破例写成 bible_revision 事件追加到 events.jsonl，避免后续被反复触发。
+references:
+  - schemas/Character.schema.json
+  - schemas/StyleProfile.schema.json
+  - skills/voice_consistency_check

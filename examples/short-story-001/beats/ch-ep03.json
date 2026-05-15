@@ -1,0 +1,56 @@
+[
+  {
+    "id": "beat-ep03-01",
+    "projectId": "short-story-001",
+    "chapterId": "ch-ep03",
+    "index": 1,
+    "title": "毕业前的下午",
+    "purpose": "让苏倩第一次显性表达对分别的不安；为林晓的内在转变创造情感支点。",
+    "storyTime": "2024-06-06T15:30:00",
+    "duration": "约 45 分钟",
+    "location": "loc-classroom-001",
+    "participantIds": ["ch-001", "ch-003"],
+    "pov": "ch-001",
+    "outlineNodeIds": ["node-005-talk"],
+    "conflictHooks": [
+      { "description": "苏倩第一次说出脆弱 vs 林晓不知道该怎么回应。", "betweenCharacterIds": ["ch-001", "ch-003"], "intensity": 3 }
+    ],
+    "expectedStateDeltas": [
+      { "description": "rel-001-003.intimacy 上升约 0.10。", "kind": "relationship" },
+      { "description": "苏倩 turning point tp-003-talk 触发。", "targetCharacterId": "ch-003", "kind": "emotion" }
+    ],
+    "moodTarget": "夏天的傍晚的酸涩与柔软",
+    "tensionLevel": 3,
+    "expectedWords": 1100,
+    "openingHook": "苏倩拐了她的胳膊，把她从书堆里拽出来。",
+    "closingHook": "「我怕你走了我就不重要了。」她说。"
+  },
+  {
+    "id": "beat-ep03-02",
+    "projectId": "short-story-001",
+    "chapterId": "ch-ep03",
+    "index": 2,
+    "title": "黑板上的特解",
+    "purpose": "完成 climax + ending；陈舟用一个不解释的动作完成 goal-002-record；林晓拍下黑板，goal-001-memory 升至主导。",
+    "storyTime": "2024-06-06T16:50:00",
+    "duration": "约 40 分钟",
+    "location": "loc-classroom-001",
+    "participantIds": ["ch-001", "ch-002"],
+    "pov": "ch-001",
+    "outlineNodeIds": ["node-006-blackboard", "node-007-ending"],
+    "conflictHooks": [
+      { "description": "「想离开」vs「也想被这一刻留下」。", "betweenCharacterIds": ["ch-001"], "intensity": 5 }
+    ],
+    "expectedStateDeltas": [
+      { "description": "陈舟离开后，黑板上留下一道题的特解。", "kind": "knowledge" },
+      { "description": "林晓 goal-001-memory 升至与 goal-001-college 并列。", "targetCharacterId": "ch-001", "kind": "goal" },
+      { "description": "陈舟 goal-002-record 部分达成。", "targetCharacterId": "ch-002", "kind": "goal" }
+    ],
+    "moodTarget": "极静极满的告别",
+    "tensionLevel": 5,
+    "expectedWords": 1200,
+    "openingHook": "教室空了。她进来时夕阳正好落在黑板上。",
+    "closingHook": "她合上手机，关灯，出门。",
+    "callbacks": ["陈舟「会帮忙」的形象", "雨与伞"]
+  }
+]

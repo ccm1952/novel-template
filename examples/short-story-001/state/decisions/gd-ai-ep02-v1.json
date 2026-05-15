@@ -1,0 +1,53 @@
+{
+  "id": "gd-ai-ep02-v1",
+  "projectId": "short-story-001",
+  "stage": "ai-validation",
+  "scope": { "chapterId": "ch-ep02", "draftVersion": 1 },
+  "pass": false,
+  "score": {
+    "overall": 0.73,
+    "dimensions": {
+      "事实一致性": 1.0,
+      "角色声音": 0.78,
+      "节奏": 0.70,
+      "风格": 0.68,
+      "对话比例": 0.65
+    },
+    "rubricId": "scene-draft"
+  },
+  "criticalCount": 0,
+  "mustCount": 0,
+  "shouldCount": 2,
+  "niceCount": 1,
+  "issues": [
+    {
+      "id": "iss-ep02-001",
+      "severity": "should",
+      "category": "style",
+      "ruleId": "S-DIALOGUE-01",
+      "message": "scene-ep02-01 与 scene-ep02-02 的对白占比偏低（≈ 0.18），低于 StyleProfile.dialogueRatio.min=0.25。",
+      "suggestion": "适当让陈舟与林晓在借伞 / 还伞片段多一两句简短互动，避免过度内化叙述。",
+      "location": { "type": "chapter", "ref": "ch-ep02" },
+      "createdAt": "2026-05-14T10:30:00Z",
+      "createdBy": "style-auditor"
+    },
+    {
+      "id": "iss-ep02-002",
+      "severity": "should",
+      "category": "pacing",
+      "ruleId": "S-PACE-01",
+      "message": "scene-ep02-01 的开场雨景节奏稍急，落点缺少一个「凝视雨」的小停顿。",
+      "suggestion": "在「她准备从教学楼一直冲到校门口」之前增加 1-2 句林晓对雨的细微观察。",
+      "location": { "type": "scene", "ref": "scene-ep02-01" },
+      "createdAt": "2026-05-14T10:30:00Z",
+      "createdBy": "pace-check"
+    }
+  ],
+  "retryHint": "把上述 should issue 反馈给 Reviser；本次决策结果 pass=false 仅触发一次内部修订，再次失败才升级 HITL。",
+  "nextAction": "escalate_to_hitl",
+  "retryCount": 0,
+  "maxRetries": 2,
+  "createdAt": "2026-05-14T10:35:00Z",
+  "createdBy": "director",
+  "notes": "AI 校验未通过；overall 分数低于 0.75 阈值。由于 hitl.granularity=chapter，直接升级 HITL 让作者参与讨论。"
+}

@@ -1,0 +1,37 @@
+id: R-OFFSCREEN-EVENTS-01
+name: 幕后事件必须显式
+kind: hard
+severity: critical
+category: continuity
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [Chapter, Event]
+condition: |
+  当 chapter[N] 与 chapter[N+1] 之间存在显著状态变化（基于 WorldSnapshot diff），必须有对应的 offscreen_event 事件或 time_skip + 显式说明支撑。具体阈值：
+
+  - 任意角色的 wealthLevel / socialStatus 单次跨章变化 > 10；
+  - 任意角色的 occupation / status 发生变化；
+  - 任意关系 metrics 单次跨章变化 > 0.3；
+  - 任意角色 location 跨章发生跨城 / 跨地区变化；
+  - 任意角色 knownFacts 新增非来源于上一章场景内的事实；
+  - 任意 goal status 跨章跃迁（active → achieved / abandoned / transformed）。
+
+  以上任一条件成立时，跨章之间必须有至少一条相关 offscreen_event / character_exit / character_introduced / location_travel / time_skip 事件，并在其 consequences 中能解释该变化。
+
+  例外：当 chapter[N+1].notes 中显式标注 `acceptableImplicitDelta=true` 且给出原因时，本规则降级为 should。
+detection:
+  strategy: rule
+  via: detect_offscreen_gaps
+  fallbacks:
+    - via: longform-continuity-auditor
+message: |
+  跨章发现显著状态变化但缺少 offscreen_event / time_skip 等事件支撑。
+suggestion: |
+  方案 A：在 events.jsonl 中补一条 offscreen_event，consequences 链接到具体字段变化；
+  方案 B：把变化前后场景拆出来，写一个过渡章节；
+  方案 C：把跨章变化拆解为更小的步长，使其符合连续性要求。
+references:
+  - schemas/Event.schema.json
+  - schemas/WorldSnapshot.schema.json
+  - schemas/Chapter.schema.json
+  - skills/detect_offscreen_gaps

@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/Goal.schema.json",
+  "title": "角色目标（Goal）",
+  "description": "角色的核心目标 / 利益诉求。每个目标都有类别、优先级、状态，并支持目标演化（一个目标因外界刺激转化为另一个）。",
+  "type": "object",
+  "required": ["id", "description", "type", "priority", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^goal-[a-zA-Z0-9_-]{1,64}$",
+      "description": "目标 ID，以 goal- 开头"
+    },
+    "description": {
+      "type": "string",
+      "description": "目标内容描述（中文）",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "type": {
+      "type": "string",
+      "description": "目标类别：material 物质 / relational 关系 / collective 集体 / ideological 理念 / self 自我",
+      "enum": ["material", "relational", "collective", "ideological", "self"]
+    },
+    "subType": {
+      "type": "string",
+      "description": "更细的子类（可选），例如 财富、家庭、组织荣誉、自我实现",
+      "maxLength": 32
+    },
+    "priority": {
+      "type": "number",
+      "description": "优先级，0-1。Character Agent 决策时按 priority 选择主导目标。",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "status": {
+      "type": "string",
+      "description": "当前状态：active 进行中 / achieved 已达成 / abandoned 主动放弃 / transformed 演化为其他目标",
+      "enum": ["active", "achieved", "abandoned", "transformed"]
+    },
+    "originStoryTime": {
+      "type": "string",
+      "description": "目标产生的故事内时间",
+      "maxLength": 64
+    },
+    "resolvedStoryTime": {
+      "type": "string",
+      "description": "目标到达终态的故事内时间",
+      "maxLength": 64
+    },
+    "parentGoalId": {
+      "type": "string",
+      "description": "若本目标由其他目标演化而来，记录其上游 goal ID",
+      "pattern": "^goal-[a-zA-Z0-9_-]{1,64}$"
+    },
+    "drivers": {
+      "type": "array",
+      "description": "驱动该目标的内在动机（来自背景或性格）",
+      "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+      "maxItems": 8
+    },
+    "obstacles": {
+      "type": "array",
+      "description": "实现该目标的主要障碍",
+      "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+      "maxItems": 8
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+      "maxItems": 8
+    }
+  }
+}

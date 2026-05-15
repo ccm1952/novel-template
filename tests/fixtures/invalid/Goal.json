@@ -1,0 +1,17 @@
+{
+  "id": "goal-001-college",
+  "description": "考上一所外地的大学，离开县城。",
+  "type": "财富",
+  "subType": "自我实现",
+  "priority": 0.8,
+  "status": "active",
+  "originStoryTime": "2023-09",
+  "drivers": [
+    "想见见更大的世界",
+    "母亲也在外地工作多年"
+  ],
+  "obstacles": [
+    "数学不稳定",
+    "家庭对学费的隐性压力"
+  ]
+}

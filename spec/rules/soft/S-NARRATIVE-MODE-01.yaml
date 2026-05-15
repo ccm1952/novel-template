@@ -1,0 +1,37 @@
+id: S-NARRATIVE-MODE-01
+name: 叙述模式与人称一致性
+kind: soft
+severity: should
+category: style
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [SceneDraft]
+condition: |
+  单一场景内必须保持一致的「叙述模式」与「叙述人称」，不允许无标记地横跳。具体：
+
+  1. **叙述人称**：第一人称（我）/ 第二人称（你）/ 第三人称（他 / 她 / 名字）三者在同一场景中不得混用。
+     - 例外：第三人称视角中转述他人台词时出现「你」是合法的。
+  2. **叙述模式**：
+     - retrospective（回顾型，常含「那天 / 后来 / 多年以后 / 那年 / 后来才知道」）；
+     - immediate（即时现场，含「现在 / 此刻」或纯白描动作流）；
+     - 同一场景应只采用一种。
+     - 体貌助词信号：retrospective 多用「了 / 过」收束；immediate 多用「着 / 正」延续。
+  3. **未来 / 推测时态**：
+     - 「将 / 会 / 即将 / 之后」等未来标记 在叙述层（非角色台词 / 内心独白）出现时，应受 R-KNOWLEDGE-01 约束；
+     - 在叙述层出现「将 / 会」时，本规则需要 reviewer 重读确认是否是「视角未来视」（合法）还是「无意识穿越」（不合法）。
+
+  允许通过 Project rules.override 调整 severity。当全篇 StyleProfile.narrativeVoice.tense = mixed 时，本规则降级为 nice。
+detection:
+  strategy: deterministic
+  via: score_text_style
+  fallbacks:
+    - via: style-auditor
+message: |
+  发现叙述模式 / 人称在场景内出现横跳：人称代词混用 或 retrospective / immediate 模式交错。
+suggestion: |
+  - 选定一种叙述模式贯穿全场景；
+  - 把所有人称代词收敛到唯一选择；
+  - 转述他人台词时用引号或冒号区隔，避免人称代词混入旁白。
+references:
+  - schemas/StyleProfile.schema.json
+  - spec/skills/score_text_style/SKILL.md

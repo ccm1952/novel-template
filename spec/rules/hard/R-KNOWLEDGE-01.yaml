@@ -1,0 +1,32 @@
+id: R-KNOWLEDGE-01
+name: 角色知识边界（防未来 / 防泄漏）
+kind: hard
+severity: critical
+category: continuity
+appliesTo:
+  stages: [drafting, ai-validation, qa, revision]
+  artifactTypes: [SceneDraft]
+condition: |
+  角色在场景中表现出的「已知信息」必须满足以下任意一条：
+    1. 该信息在角色入场前已通过某 Event 进入其 knownFacts（参见 WorldSnapshot.characters[].knownFacts）；
+    2. 该信息属于 world.publicFacts 且 since ≤ 当前 storyTime；
+    3. 该信息是角色凭借 background / 关系网络可合理推断的，且推断链条不超过 1 跳。
+  禁止出现：
+    - 角色提及 / 引用尚未发生（storyTime 之后）的事件；
+    - 角色 A 引用了 Event.informationPropagation.immediatelyKnownBy 不含 A 且 willKnowBy 中 A 的 knownAt 仍晚于本场景 storyTime 的信息；
+    - 角色 A 引用了 secret 事件中 knownBy 不含 A 的内容。
+detection:
+  strategy: hybrid
+  via: check_knowledge_leakage
+  fallbacks:
+    - via: continuity-checker
+message: |
+  发现角色「凭空知道」尚未到达自己的信息，违反知识边界。
+suggestion: |
+  方案 A：把该信息改为角色合理可知；
+  方案 B：补一条 knowledge_acquired 事件解释获知途径；
+  方案 C：删除引用。
+references:
+  - schemas/Event.schema.json
+  - schemas/WorldSnapshot.schema.json
+  - skills/check_knowledge_leakage

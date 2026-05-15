@@ -1,0 +1,20 @@
+{
+  "id": "ext.style.cold-restrained",
+  "name": "冷峻克制风格",
+  "kind": "style_profile",
+  "version": "0.1.0",
+  "specVersion": ">=0.1.0 <1.0.0",
+  "description": "极简、距离感、留白。短句、冷色描写、隐晦的情绪。靠近卡佛 / 太宰治 / 莫迪亚诺一脉。",
+  "tags": ["style", "cold", "restrained", "minimal"],
+  "provides": {
+    "styleProfile": "data/profile.json",
+    "exampleSnippets": "data/snippets.json"
+  },
+  "requires": {
+    "reads": [],
+    "llmTiers": ["medium"]
+  },
+  "priority": 50,
+  "enabled": true,
+  "scope": "global"
+}

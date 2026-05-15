@@ -1,0 +1,31 @@
+id: R-AGE-01
+name: 行为风格匹配年龄阶段
+kind: hard
+severity: must
+category: character_voice
+appliesTo:
+  stages: [character-design, drafting, ai-validation, revision, qa]
+  artifactTypes: [Character, SceneDraft]
+condition: |
+  角色的言行 / 用词 / 决策方式 / 物质举止应与其 Character.core.age.stage 自洽。
+  参考映射（仅参考，扩展可覆盖）：
+    - child（0-12 岁）：用词简单、自我中心强、注意力短、好奇、依赖；
+    - teen（13-18 岁）：理想化、情绪波动大、容易冲动、对成人世界半理解；
+    - young_adult（19-30 岁）：求索身份、易冒险、迁就与挑战并存；
+    - adult（31-45 岁）：现实约束强、关注效率、家庭与事业的平衡；
+    - middle_aged（46-60 岁）：稳重、内省、对失去更敏感、警惕变化；
+    - elder（60+ 岁）：节奏放慢、对死亡 / 时间敏感、倾向于回忆与价值评估。
+  禁止：
+    - 让 child 阶段角色长段说出抽象哲学议论（除非该角色已被声明为"早慧"且写入 modules.background）；
+    - 让 elder 阶段角色用大量网络流行语（除非该角色 modules.speech 显式声明）；
+    - 让 teen 阶段角色稳定做出明显成年人级别的财务 / 法律判断（无显式背景支撑）。
+detection:
+  strategy: llm
+  via: voice_consistency_check
+message: |
+  发现角色言行明显不符其年龄阶段；应调整为该 stage 通常表现，或在 modules 中显式声明例外。
+suggestion: |
+  调整该段台词 / 行为以匹配年龄阶段；如确有特殊背景（如早熟、少年老成），需在 Character.modules.background 显式标注。
+references:
+  - schemas/Character.schema.json
+  - spec/skills/voice_consistency_check/SKILL.md

@@ -1,0 +1,34 @@
+{
+  "id": "brief-001",
+  "projectId": "short-story-001",
+  "createdAt": "2026-05-10T09:00:00Z",
+  "rawInput": "想写一个高三毕业前最后几个黄昏的短篇，校园群像、不要狗血、不要告白。",
+  "genre": "校园群像",
+  "lengthCategory": "short",
+  "targetWords": 7000,
+  "language": "zh-CN",
+  "premise": "三个高三同学在教室最后一排度过的几个零碎黄昏。",
+  "themes": [
+    "告别",
+    "记住",
+    "克制的在意"
+  ],
+  "moodKeywords": [
+    "温暖",
+    "克制"
+  ],
+  "stylePreference": {
+    "preferredStyleProfileId": "ext.style.campus-fresh",
+    "pov": "third_limited",
+    "tense": "past"
+  },
+  "constraints": {
+    "minCharacters": 2,
+    "maxCharacters": 5,
+    "minChapters": 3,
+    "maxChapters": 4
+  },
+  "endingHint": {
+    "tone": "bittersweet"
+  }
+}

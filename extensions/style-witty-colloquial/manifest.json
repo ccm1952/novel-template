@@ -1,0 +1,20 @@
+{
+  "id": "ext.style.witty-colloquial",
+  "name": "诙谐口语风格",
+  "kind": "style_profile",
+  "version": "0.1.0",
+  "specVersion": ">=0.1.0 <1.0.0",
+  "description": "俏皮、节奏快、口语化，常带自嘲与吐槽。第一人称或叙述者贴近主角。适合都市轻喜剧、职场吐槽、日常解构。",
+  "tags": ["style", "witty", "colloquial", "first-person"],
+  "provides": {
+    "styleProfile": "data/profile.json",
+    "exampleSnippets": "data/snippets.json"
+  },
+  "requires": {
+    "reads": [],
+    "llmTiers": ["medium"]
+  },
+  "priority": 50,
+  "enabled": true,
+  "scope": "global"
+}

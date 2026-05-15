@@ -1,0 +1,29 @@
+{
+  "id": "gd-ai-ep02-v2",
+  "projectId": "short-story-001",
+  "stage": "ai-validation",
+  "scope": { "chapterId": "ch-ep02", "draftVersion": 2 },
+  "pass": true,
+  "score": {
+    "overall": 0.82,
+    "dimensions": {
+      "事实一致性": 1.0,
+      "角色声音": 0.83,
+      "节奏": 0.80,
+      "风格": 0.80,
+      "对话比例": 0.78
+    },
+    "rubricId": "scene-draft"
+  },
+  "criticalCount": 0,
+  "mustCount": 0,
+  "shouldCount": 0,
+  "niceCount": 1,
+  "issues": [],
+  "nextAction": "proceed",
+  "retryCount": 1,
+  "maxRetries": 2,
+  "createdAt": "2026-05-14T15:00:00Z",
+  "createdBy": "director",
+  "notes": "经一次 HITL 讨论与一次内部修订后通过；overall=0.82 ≥ 0.75。"
+}

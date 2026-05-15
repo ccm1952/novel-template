@@ -1,0 +1,29 @@
+id: R-GOAL-01
+name: 重大决策必须有 goal 驱动
+kind: hard
+severity: must
+category: goal
+appliesTo:
+  stages: [drafting, ai-validation, revision, qa]
+  artifactTypes: [SceneDraft]
+condition: |
+  角色在场景中做出"重大决策"（含但不限于：放弃既定计划 / 牺牲核心利益 / 反向选择已知的安全路径），
+  其行为必须能追溯到该角色 Character.core.goals 中至少一个 status=active 的目标，
+  且该目标在该 storyTime 必须仍是 active。
+  Character Voicer 在产出 Intent 时已经填写 drivenByGoalId 字段；
+  Scene Writer 将该意图渲染为正文后，文本应保留可识别的"动机链"。
+  禁止：
+    - 角色做出与其所有 active goal 都无关 / 矛盾的重大行为；
+    - 把"性格使然" 当作动机解释（除非该角色明确的 core 价值之一直接对应此选择）。
+detection:
+  strategy: llm
+  via: detect_continuity_issues
+message: |
+  发现重大决策没有可追溯的目标驱动；不符合角色行为应由内在动机推动的要求。
+suggestion: |
+  请补充该角色在做出该决定时的内在动机；可在前文 / 心理描写中明示对应 goal，
+  或者修改决策以匹配某个 active goal。
+references:
+  - schemas/Character.schema.json
+  - schemas/Goal.schema.json
+  - spec/agents/character-voicer.md

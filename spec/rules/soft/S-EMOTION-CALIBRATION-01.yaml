@@ -1,0 +1,33 @@
+id: S-EMOTION-CALIBRATION-01
+name: 情绪强度与表现强度匹配
+kind: soft
+severity: should
+category: character_voice
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [SceneDraft]
+condition: |
+  在场角色的「内在情绪强度」（来自 WorldSnapshot.characters[].emotionalState）必须与其在文本中的「表现强度」匹配。
+  评估维度：
+    - 当前 stress ≥ 0.7：该角色不应发出 > 30 字的平静长台词，也不应出现节奏舒缓的内心独白超过 2 段；
+    - 当前 stress ≤ 0.3 且 energy ≥ 0.5：不应连续表现「呼吸急促 / 手抖 / 心跳如鼓」等高激活信号；
+    - emotion 标签为「悲伤 / 抑郁」时：不应出现高频度调侃 / 自嘲（每场景 > 3 处）；
+    - emotion 标签为「愤怒」且 stress ≥ 0.6：台词不应使用 5 字以上修饰性形容词链。
+  允许通过 Beat.expectedStateDeltas.emotionShift 临时放宽，例如角色「从高 stress 突然平静下来」是合法的（应在 Beat 中显式声明）。
+detection:
+  strategy: llm
+  via: check_emotion_calibration
+  fallbacks:
+    - via: style-auditor
+    - via: continuity-checker
+message: |
+  发现角色情绪强度与文本表现强度不匹配：内在 stress / emotion 状态与外在表演不一致。
+suggestion: |
+  - 缩短高 stress 角色的平静台词；
+  - 把抽象情绪标签替换为符合当前强度的具体动作；
+  - 若情绪确实发生转变，在 Beat.expectedStateDeltas 显式声明并在文本中保留过渡段。
+references:
+  - schemas/Character.schema.json
+  - schemas/WorldSnapshot.schema.json
+  - schemas/Beat.schema.json
+  - spec/skills/check_emotion_calibration/SKILL.md

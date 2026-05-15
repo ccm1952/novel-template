@@ -1,0 +1,126 @@
+{
+  "id": "rs-ep02-001",
+  "projectId": "short-story-001",
+  "chapterId": "ch-ep02",
+  "state": "PERSISTED",
+  "messages": [
+    {
+      "id": "msg-001",
+      "role": "system",
+      "ts": "2026-05-14T10:40:00Z",
+      "content": "ch-ep02 第 1 版草稿已通过 AI 校验 v1，但 overall=0.73 低于阈值 0.75，且对白占比偏低、节奏偏急。已进入人工审稿。"
+    },
+    {
+      "id": "msg-002",
+      "role": "reviewer_liaison",
+      "author": "reviewer-liaison",
+      "ts": "2026-05-14T10:41:00Z",
+      "content": "你好——ch-ep02 的两个场景 AI 校验过了但分数不太够。主要两个建议：（1）借伞 / 还伞两段对白占比偏低，建议陈舟和林晓多两句简短互动；（2）开场雨景节奏稍急，建议在「她准备从教学楼一直冲到校门口」之前增加 1-2 句对雨的细微观察。是接受 / 修订 / 还是先讨论一下？",
+      "refs": [
+        {
+          "type": "scene",
+          "ref": "scene-ep02-01"
+        },
+        {
+          "type": "scene",
+          "ref": "scene-ep02-02"
+        },
+        {
+          "type": "issue",
+          "ref": "iss-ep02-001"
+        },
+        {
+          "type": "issue",
+          "ref": "iss-ep02-002"
+        }
+      ]
+    },
+    {
+      "id": "msg-003",
+      "role": "human",
+      "author": "demo-author",
+      "ts": "2026-05-14T11:20:00Z",
+      "content": "对白偏低我同意。但我不想让陈舟话变多——他就是那种不爱说话的。能不能在借伞那里只加一句林晓很轻地问一声「你呢」，然后陈舟说「我等一下回去」就行？还伞那段，我希望林晓的同桌偶然透露陈舟那天走回家这件事，让林晓自己意识到，而不是任何人点破。开场雨景的停顿我同意。",
+      "action": "discuss"
+    },
+    {
+      "id": "msg-004",
+      "role": "reviewer_liaison",
+      "author": "reviewer-liaison",
+      "ts": "2026-05-14T11:25:00Z",
+      "content": "理解。我把你的意思整理成 RevisionBrief（rb-ep02-001）三条：（1）scene-ep02-01 借伞段，增加林晓一句「你呢？」+ 陈舟一句「我等一下回去。」；（2）scene-ep02-01 开场，增加 1-2 句林晓对雨的细微观察；（3）scene-ep02-02 还伞段，引入「同桌偶然提及陈舟周五没带钱」的细节，林晓不说什么。约束：陈舟的总台词数不增加。要继续吗？",
+      "refs": [
+        {
+          "type": "revision_brief",
+          "ref": "rb-ep02-001"
+        }
+      ]
+    },
+    {
+      "id": "msg-005",
+      "role": "human",
+      "author": "demo-author",
+      "ts": "2026-05-14T11:28:00Z",
+      "content": "可以，按这个改。",
+      "action": "request_revision"
+    },
+    {
+      "id": "msg-006",
+      "role": "reviser",
+      "author": "reviser",
+      "ts": "2026-05-14T15:20:00Z",
+      "content": "已按 rb-ep02-001 完成修订，生成 scene-ep02-01:v2 与 scene-ep02-02:v2。AI 校验 v2 通过，overall=0.82。请确认。",
+      "refs": [
+        {
+          "type": "draft_version",
+          "ref": "scene-ep02-01:v2"
+        },
+        {
+          "type": "draft_version",
+          "ref": "scene-ep02-02:v2"
+        }
+      ]
+    },
+    {
+      "id": "msg-007",
+      "role": "human",
+      "author": "demo-author",
+      "ts": "2026-05-14T15:30:00Z",
+      "content": "通过。落盘吧。",
+      "action": "accept"
+    }
+  ],
+  "revisionBriefs": [
+    "rb-ep02-001"
+  ],
+  "draftVersions": [
+    [
+      "scene-ep02-01:v1",
+      "scene-ep02-02:v1"
+    ],
+    [
+      "scene-ep02-01:v2",
+      "scene-ep02-02:v2"
+    ]
+  ],
+  "issuesAtRound": [
+    [
+      "iss-ep02-001",
+      "iss-ep02-002"
+    ],
+    []
+  ],
+  "gateDecisionsAtRound": [
+    "gd-ai-ep02-v1",
+    "gd-ai-ep02-v2"
+  ],
+  "discussionRoundCount": 1,
+  "maxDiscussionRounds": 6,
+  "revisionRoundCount": 1,
+  "maxRevisionRounds": 3,
+  "finalConfirmedBy": "demo-author",
+  "finalConfirmedAt": "2026-05-14T15:30:00Z",
+  "createdAt": "2026-05-14T10:40:00Z",
+  "updatedAt": "2026-05-14T15:35:00Z",
+  "notes": "1 轮讨论 → 1 轮修订 → 接受。"
+}

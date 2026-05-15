@@ -1,0 +1,21 @@
+id: S-DIALOGUE-01
+name: 对白占比合理
+kind: soft
+severity: should
+category: style
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [SceneDraft]
+condition: |
+  场景正文中对白字数占比应落在 StyleProfile.syntax.dialogueRatio.min ~ dialogueRatio.max 之间。
+  注意：内心独白不计入对白；动作小节（action beat）不计入对白。
+  允许通过 Project rules.override 调整 severity 或 disable。
+detection:
+  strategy: deterministic
+  via: score_text_style
+message: |
+  对白占比偏离风格档案期望区间。
+suggestion: |
+  根据场景类型调整：日常 / 关系场可适当增加对白；环境 / 抒情场可减少。
+references:
+  - schemas/StyleProfile.schema.json

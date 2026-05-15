@@ -1,0 +1,23 @@
+id: S-LEX-01
+name: 词汇偏好与禁用
+kind: soft
+severity: should
+category: style
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [SceneDraft]
+condition: |
+  场景正文对 StyleProfile.lexical.preferredWords 与 avoidWords 的执行情况应满足：
+    - avoidWords 出现率（每千字次数）≤ 0.3；
+    - preferredWords 在适用情境（非对白叙述部分）的覆盖率 ≥ 0.4。
+  以上阈值由 Project rules.override 可调；当 avoidWords 出现率 > 1 时，本规则自动升级为 must。
+detection:
+  strategy: deterministic
+  via: score_text_style
+message: |
+  词汇偏好执行不到位：avoidWords 出现过多 或 preferredWords 覆盖不足。
+suggestion: |
+  替换 avoidWords 中的词；在叙述（非对白）部分酌情引入 preferredWords，但避免堆砌。
+references:
+  - schemas/StyleProfile.schema.json
+  - spec/skills/score_text_style/SKILL.md

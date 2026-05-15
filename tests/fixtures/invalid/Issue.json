@@ -1,0 +1,13 @@
+{
+  "id": "iss-prep-001",
+  "severity": "trivial",
+  "category": "style",
+  "ruleId": "S-STYLE-01",
+  "message": "outline.synopsis 略偏书面化，与 campus-fresh 风格的偏好略有偏差。",
+  "suggestion": "把「叙述聚焦在」等表达改成更口语 / 更近的句法。",
+  "location": {
+    "type": "global"
+  },
+  "createdAt": "2026-05-13T18:30:00Z",
+  "createdBy": "style-auditor"
+}

@@ -1,0 +1,109 @@
+[
+  {
+    "id": "ch-ep01",
+    "projectId": "short-story-001",
+    "index": 1,
+    "title": "值日",
+    "summary": "周三放学后，林晓被分到值日；本以为教室空了，回头看见陈舟还在收东西。两人第一次合作擦黑板、关窗。结束时一句「先走了」。",
+    "storyTimeStart": "2024-05-15T17:30:00",
+    "storyTimeEnd": "2024-05-15T18:10:00",
+    "participantIds": ["ch-001", "ch-002"],
+    "primaryLocation": "loc-classroom-001",
+    "outlineNodeIds": ["node-001-hook", "node-002-incident"],
+    "actId": "act-01",
+    "actPosition": "setup",
+    "tensionLevel": 2,
+    "estimatedWords": 2200,
+    "pov": "ch-001",
+    "purpose": "建立教室最后一排的日常坐标；让陈舟从「同班同学」变成「具体的人」。",
+    "expectedConflicts": [
+      "林晓内心的「想独处」与陈舟出现的轻微张力",
+      "两人对话的克制 vs 想说什么但没说"
+    ],
+    "expectedConsequences": [
+      "rel-001-002.respect 从 0.45 → 0.50",
+      "rel-002-001.respect 从 0.40 → 0.45",
+      "为雨天借伞铺垫陈舟「会帮忙」的形象"
+    ],
+    "beatIds": ["beat-ep01-01", "beat-ep01-02"],
+    "sceneIds": ["scene-ep01-01", "scene-ep01-02"],
+    "status": "PERSISTED",
+    "currentDraftVersion": 1,
+    "createdAt": "2026-05-12T16:30:00Z",
+    "updatedAt": "2026-05-14T10:00:00Z",
+    "confirmedAt": "2026-05-13T20:00:00Z",
+    "persistedAt": "2026-05-13T20:05:00Z"
+  },
+  {
+    "id": "ch-ep02",
+    "projectId": "short-story-001",
+    "index": 2,
+    "title": "雨",
+    "summary": "周五放学突然下雨；林晓没带伞，陈舟把自己的伞递过来。周一早自习前，林晓还伞，并从同桌处偶然听说陈舟那天没带钱，是步行回的家。",
+    "storyTimeStart": "2024-05-17T17:00:00",
+    "storyTimeEnd": "2024-05-20T08:00:00",
+    "participantIds": ["ch-001", "ch-002"],
+    "primaryLocation": "loc-classroom-001",
+    "outlineNodeIds": ["node-003-rain", "node-004-notice"],
+    "actId": "act-02",
+    "actPosition": "turn",
+    "tensionLevel": 3,
+    "estimatedWords": 2500,
+    "pov": "ch-001",
+    "purpose": "让两人之间的隐性距离明显地缩短一次，但任何一方都不说出口；建立 turning point tp-001-rain 与 tp-002-umbrella。",
+    "expectedConflicts": [
+      "陈舟主动借伞 vs 林晓不知道该不该接",
+      "林晓第二天得知真相后的不知所措 vs 不想让对方觉得「被看见」"
+    ],
+    "expectedConsequences": [
+      "rel-001-002.trust 从 0.20 → 0.45（开启 trust 累积）",
+      "rel-002-001.trust 从 0.25 → 0.40",
+      "林晓内部 goal-001-memory 的 priority 从 0.5 → 0.6"
+    ],
+    "beatIds": ["beat-ep02-01", "beat-ep02-02"],
+    "sceneIds": ["scene-ep02-01", "scene-ep02-02"],
+    "status": "PERSISTED",
+    "currentDraftVersion": 2,
+    "reviewSessionId": "rs-ep02-001",
+    "createdAt": "2026-05-12T16:30:00Z",
+    "updatedAt": "2026-05-14T16:00:00Z",
+    "confirmedAt": "2026-05-14T15:30:00Z",
+    "persistedAt": "2026-05-14T15:35:00Z",
+    "notes": "本章经历了一次人工审稿讨论与修订，见 reviews/ch-ep02/session.json。"
+  },
+  {
+    "id": "ch-ep03",
+    "projectId": "short-story-001",
+    "index": 3,
+    "title": "黑板",
+    "summary": "高考前一天下午，林晓与苏倩在教室聊毕业。傍晚陈舟在黑板上写下一道题的特解后离开。林晓拍下了那块黑板的照片。",
+    "storyTimeStart": "2024-06-06T15:30:00",
+    "storyTimeEnd": "2024-06-06T17:30:00",
+    "participantIds": ["ch-001", "ch-002", "ch-003"],
+    "primaryLocation": "loc-classroom-001",
+    "outlineNodeIds": ["node-005-talk", "node-006-blackboard", "node-007-ending"],
+    "actId": "act-03",
+    "actPosition": "climax",
+    "tensionLevel": 5,
+    "estimatedWords": 2300,
+    "pov": "ch-001",
+    "purpose": "用一个沉默的动作完成「被记住」的母题；林晓做出愿意被记住的内在选择。",
+    "expectedConflicts": [
+      "苏倩第一次说出脆弱 vs 林晓不知道该怎么回应",
+      "林晓「想离开」vs「也想被这一刻留下」"
+    ],
+    "expectedConsequences": [
+      "rel-001-003.intimacy 从 0.65 → 0.75",
+      "goal-001-memory 升至与 goal-001-college 并列主导",
+      "goal-002-record 部分达成；陈舟的 arc 完成"
+    ],
+    "beatIds": ["beat-ep03-01", "beat-ep03-02"],
+    "sceneIds": ["scene-ep03-01", "scene-ep03-02"],
+    "status": "PERSISTED",
+    "currentDraftVersion": 1,
+    "createdAt": "2026-05-12T16:30:00Z",
+    "updatedAt": "2026-05-15T11:00:00Z",
+    "confirmedAt": "2026-05-15T10:30:00Z",
+    "persistedAt": "2026-05-15T10:35:00Z"
+  }
+]

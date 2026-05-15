@@ -1,0 +1,30 @@
+id: R-LONGFORM-CHRONOLOGY-01
+name: 长篇跨章时间显式化
+kind: hard
+severity: critical
+category: continuity
+appliesTo:
+  stages: [drafting, ai-validation, qa]
+  artifactTypes: [Chapter, Event]
+condition: |
+  跨章节的故事时间跳跃必须显式化，禁止「上一章结束在下午、下一章开头突然是早晨」却没有事件桥接。具体：
+
+  - 若 `chapter[N+1].storyTimeStart` 与 `chapter[N].storyTimeEnd` 的差值 > 章节内最大场景间隔的 2 倍（或超过 24 小时，取较小者），必须在两章之间有一条 `time_skip` 事件；
+  - 任何 `time_skip` 事件的 `from` / `to` 字段必须严格等于 `chapter[N].storyTimeEnd` / `chapter[N+1].storyTimeStart`；
+  - 跨章故事时间不允许倒流（除非显式 flashback 章节，在 `Chapter.notes` 中标注 `isFlashback=true`）；
+  - 仅对长篇生效：当 `project.lengthCategory ∈ {novella, novel}` 时本规则为 critical；短篇降级为 should。
+detection:
+  strategy: rule
+  via: detect_continuity_issues
+  fallbacks:
+    - via: longform-continuity-auditor
+message: |
+  发现跨章故事时间跳跃但缺少 time_skip 事件桥接，或 time_skip 字段与章节边界不一致。
+suggestion: |
+  方案 A：在 events.jsonl 中追加一条 time_skip 事件，from / to 严格对齐两章边界；
+  方案 B：把两章之间的隐含时间压缩到上一章的最后场景内；
+  方案 C：若是 flashback，在 chapter.notes 中显式标注 isFlashback=true。
+references:
+  - schemas/Event.schema.json
+  - schemas/Chapter.schema.json
+  - skills/detect_continuity_issues

@@ -1,0 +1,45 @@
+id: S-CHAPTER-ARC-PROGRESS-01
+name: 主要角色弧推进节奏
+kind: soft
+severity: should
+category: character_arc
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [Chapter, Event]
+condition: |
+  长篇中，每位主要角色（roleInStory ∈ {protagonist, deuteragonist, antagonist, foil}）每隔 N 章应至少有一次「显著推进」。具体：
+
+  | roleInStory | N（每 N 章至少 1 次推进）|
+  |---|---|
+  | protagonist | 3 |
+  | deuteragonist | 4 |
+  | antagonist | 5 |
+  | foil | 5 |
+
+  显著推进定义（任一即可）：
+  - 该角色 emotionalState 跨阈值变化（stress / energy Δ > 0.3）；
+  - 该角色 goals.status 发生跃迁；
+  - 该角色 wealthLevel / socialStatus 单次变化 > 8；
+  - 该角色作为主体出现在 character_introduced / character_exit / knowledge_acquired 等事件中；
+  - 该角色与至少一位其他主要角色的 Relationship.metrics 变化 > 0.2；
+  - 该角色对应的 Character.modules.arc.threeStage 有 milestone 完成事件。
+
+  本规则仅在 `lengthCategory ∈ {novella, novel}` 时启用；短篇默认 disable。
+
+  例外：当 Chapter.notes 显式标注 `quietChapter=true`（缓冲章 / 描写章）时，该章不计入未推进计数。
+detection:
+  strategy: rule
+  via: compute_arc_progress
+  fallbacks:
+    - via: longform-continuity-auditor
+message: |
+  发现某主要角色连续 N 章未发生显著推进，弧线停滞。
+suggestion: |
+  方案 A：在最近的 1-2 章中插入该角色的事件（情绪变化 / 关系动作 / 目标进展）；
+  方002 B：若该角色当前是"暗线"，在 Chapter.notes 中标注 quietChapter=true；
+  方案 C：检查 Character.modules.arc 是否对该角色规划过疏。
+references:
+  - schemas/Character.schema.json
+  - schemas/Chapter.schema.json
+  - schemas/Event.schema.json
+  - skills/compute_arc_progress

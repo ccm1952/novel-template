@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/extensions/character-trajectory-branches/schema-ext.json",
+  "title": "Character.modules.trajectory 字段扩展",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mainLine"],
+  "properties": {
+    "mainLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary"],
+      "properties": {
+        "summary": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "milestones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["summary"],
+            "properties": {
+              "id": { "type": "string", "maxLength": 64 },
+              "storyTime": { "type": "string", "maxLength": 64 },
+              "summary": { "type": "string", "minLength": 1, "maxLength": 256 }
+            }
+          },
+          "maxItems": 8
+        }
+      }
+    },
+    "branches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "summary", "divergencePoint", "endStateSketch"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^br-[a-zA-Z0-9_-]{1,64}$" },
+          "label": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "summary": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "divergencePoint": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": { "type": "string", "enum": ["outline_node", "arc_turning_point"] },
+              "ref": { "type": "string", "minLength": 1, "maxLength": 64 }
+            },
+            "required": ["kind", "ref"]
+          },
+          "endStateSketch": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "probability": { "type": "number", "minimum": 0, "maximum": 1 },
+          "triggers": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "minItems": 1,
+            "maxItems": 6
+          }
+        }
+      },
+      "maxItems": 3
+    }
+  }
+}

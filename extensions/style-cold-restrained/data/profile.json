@@ -1,0 +1,58 @@
+{
+  "extensionRef": "ext.style.cold-restrained",
+  "pov": "third_limited",
+  "tense": "past",
+  "narrativeVoice": {
+    "formality": "neutral",
+    "tone": ["冷淡", "克制", "微讽"],
+    "humor": "none",
+    "lyricism": 0.15,
+    "distance": "distant"
+  },
+  "lexical": {
+    "registerLevel": "written_neutral",
+    "preferredWords": ["玻璃", "灰", "烟", "空房间", "夜晚", "走廊", "电话", "雨", "外套"],
+    "avoidWords": ["特别", "非常", "其实", "竟然", "炸裂", "破防", "整顿", "丝滑"],
+    "punctuationStyle": "minimal"
+  },
+  "syntax": {
+    "sentenceLength": {
+      "preferredAvg": 17,
+      "tolerance": 5,
+      "shortSentenceRatio": 0.6
+    },
+    "paragraphLength": {
+      "preferredAvg": 4,
+      "tolerance": 2
+    },
+    "dialogueRatio": {
+      "min": 0.2,
+      "max": 0.45
+    }
+  },
+  "rhetoric": {
+    "preferredDevices": ["物件衬托", "动作代替形容", "重复"],
+    "avoidDevices": ["夸张", "宏大议论", "煽情"],
+    "metaphorDensity": 0.12
+  },
+  "dialogue": {
+    "naturalness": 0.6,
+    "tagStyle": "minimal",
+    "useActionBeats": true,
+    "lineFormat": "quoted_zh"
+  },
+  "pacingStyle": "slow_burn",
+  "sensoryEmphasis": ["visual", "auditory"],
+  "exampleSnippets": [
+    {
+      "id": "snip-001",
+      "tags": ["开场", "都市"],
+      "sceneType": "atmosphere",
+      "text": "范例文本由扩展的 data/snippets.json 提供完整内容；此处仅留索引占位。"
+    }
+  ],
+  "userPreferences": {
+    "sensitivityLevel": "moderate",
+    "extraNotes": ""
+  }
+}

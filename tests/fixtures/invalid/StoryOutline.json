@@ -1,0 +1,190 @@
+{
+  "id": "outline-001",
+  "projectId": "short-story-001",
+  "createdAt": "2026-05-10T12:00:00Z",
+  "updatedAt": "2026-05-12T15:30:00Z",
+  "structure": "three_act",
+  "logline": "高考前三个周间黄昏，最后一排的女生和男生用沉默的方式互相记住对方。",
+  "synopsis": "故事分三幕。第一幕，林晓与陈舟在一次值日中意外独处，开始把对方从「同班同学」变成「具体的人」；第二幕，雨天借伞与第二天的觉察让两人之间的距离从公开的客气变成隐性的在意；第三幕，高考前一天黑板上的特解成为青春被默默纪念的方式。本文不写告白、不写承诺；它写的是「在意有时候靠不说出口的动作来传递」。",
+  "themes": [
+    "告别",
+    "记住",
+    "克制的在意"
+  ],
+  "centralConflict": "「想离开」与「愿意被记住」之间的内在拉扯——林晓的目标从「考出去」逐渐过渡到「也把这一段日子记下来」。",
+  "acts": [
+    {
+      "id": "act-01",
+      "index": 1,
+      "name": "起",
+      "goal": "建立教室最后一排的日常坐标，让两位主角发生最低限度的交集。",
+      "nodeIds": [
+        "node-001-hook",
+        "node-002-incident"
+      ],
+      "expectedTensionRange": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "act-02",
+      "index": 2,
+      "name": "承",
+      "goal": "让两人之间的隐性距离明显地缩短一次，但不让任何一方说出口。",
+      "nodeIds": [
+        "node-003-rain",
+        "node-004-notice"
+      ],
+      "expectedTensionRange": [
+        2,
+        4
+      ]
+    },
+    {
+      "id": "act-03",
+      "index": 3,
+      "name": "合",
+      "goal": "用一个沉默的动作（黑板上的特解）完成「被记住」的母题，并让林晓做出愿意被记住的内在选择。",
+      "nodeIds": [
+        "node-005-talk",
+        "node-006-blackboard",
+        "node-007-ending"
+      ],
+      "expectedTensionRange": [
+        3,
+        5
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "node-001-hook",
+      "kind": "hook",
+      "summary": "周三放学后，林晓被分到值日；她以为教室里只剩自己，转身却看见最后一排的陈舟还在收东西。",
+      "expectedStoryTime": "2024-05-15T17:30",
+      "participants": [
+        "ch-001",
+        "ch-002"
+      ],
+      "location": "loc-classroom-001",
+      "consequences": [
+        "建立「最后一排」的日常坐标",
+        "让读者第一次注意到陈舟"
+      ],
+      "isKeyNode": true,
+      "tensionLevel": 2
+    },
+    {
+      "id": "node-002-incident",
+      "kind": "inciting_incident",
+      "summary": "陈舟主动留下来帮忙关窗、擦黑板——这是两人第一次有不只是「同学」级别的合作。结束时他只说「先走了」。",
+      "expectedStoryTime": "2024-05-15T18:00",
+      "participants": [
+        "ch-001",
+        "ch-002"
+      ],
+      "location": "loc-classroom-001",
+      "consequences": [
+        "Relationship rel-001-002 的 respect 从初始值微升",
+        "为后续雨天的借伞铺垫陈舟「会帮忙」的形象"
+      ],
+      "isKeyNode": true,
+      "tensionLevel": 2
+    },
+    {
+      "id": "node-003-rain",
+      "kind": "midpoint",
+      "summary": "周五放学突然下雨。林晓没带伞，准备硬冲到校门口。陈舟从后面把自己的伞递过来，自己留在教室继续做题。",
+      "expectedStoryTime": "2024-05-17T17:30",
+      "participants": [
+        "ch-001",
+        "ch-002"
+      ],
+      "location": "loc-classroom-001",
+      "consequences": [
+        "林晓拿走了伞",
+        "陈舟那天晚上走了更远的路（坐公交回家）"
+      ],
+      "isKeyNode": true,
+      "tensionLevel": 3
+    },
+    {
+      "id": "node-004-notice",
+      "kind": "second_turn",
+      "summary": "周一早自习前，林晓还伞时偶然从同桌处听说陈舟周五其实没带钱，是步行回的家。她当下没说什么。",
+      "expectedStoryTime": "2024-05-20T07:30",
+      "participants": [
+        "ch-001"
+      ],
+      "location": "loc-classroom-001",
+      "consequences": [
+        "林晓内部对陈舟的看法升级；trust 在不显眼地累积",
+        "开启 turning point tp-001-rain"
+      ],
+      "isKeyNode": true,
+      "tensionLevel": 3
+    },
+    {
+      "id": "node-005-talk",
+      "kind": "rising_action",
+      "summary": "高考前一天的下午，林晓和苏倩在教室聊毕业。苏倩第一次说出「我怕你走了我就不重要了」。林晓笑了一下，没回答。",
+      "expectedStoryTime": "2024-06-06T15:30",
+      "participants": [
+        "ch-001",
+        "ch-003"
+      ],
+      "location": "loc-classroom-001",
+      "consequences": [
+        "苏倩的脆弱被看见；rel-001-003 的 intimacy 上升",
+        "为后面黑板段铺垫情感密度"
+      ],
+      "isKeyNode": true,
+      "tensionLevel": 3
+    },
+    {
+      "id": "node-006-blackboard",
+      "kind": "climax",
+      "summary": "傍晚教室空了。陈舟拿粉笔在黑板上写下了一道数学题的特解和过程，再把粉笔放回粉笔槽，走了。林晓在门口看见，停下了。",
+      "expectedStoryTime": "2024-06-06T17:00",
+      "participants": [
+        "ch-001",
+        "ch-002"
+      ],
+      "location": "loc-classroom-001",
+      "consequences": [
+        "陈舟用一个不解释的动作完成了 goal-002-record 的部分目标",
+        "为 turning point tp-001-blackboard 创造条件"
+      ],
+      "isKeyNode": true,
+      "tensionLevel": 5
+    },
+    {
+      "id": "node-007-ending",
+      "kind": "ending",
+      "summary": "林晓走到黑板前拍下了那块黑板的照片。她想到自己之后一定会去外地，但那一刻她明白，「想被记住」与「想离开」可以同时存在。她合上手机，关灯，出门。",
+      "expectedStoryTime": "2024-06-06T17:10",
+      "participants": [
+        "ch-001"
+      ],
+      "location": "loc-classroom-001",
+      "consequences": [
+        "goal-001-memory 升至和 goal-001-college 同级的主导地位",
+        "故事在沉默中结束；没有告白，没有承诺"
+      ],
+      "isKeyNode": true,
+      "tensionLevel": 4
+    }
+  ],
+  "subplots": [],
+  "tensionCurve": [
+    2,
+    2,
+    3,
+    3,
+    3,
+    5,
+    4
+  ],
+  "notes": "整篇坚持「不说出口」的原则；任何场景都不允许出现告白 / 承诺 / 大段心理独白。"
+}

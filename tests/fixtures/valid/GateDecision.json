@@ -1,0 +1,42 @@
+{
+  "id": "gd-preparation-001",
+  "projectId": "short-story-001",
+  "stage": "preparation",
+  "pass": true,
+  "score": {
+    "overall": 0.86,
+    "dimensions": {
+      "世界观完整性": 0.85,
+      "人物深度": 0.88,
+      "主题清晰度": 0.92,
+      "目标可达性": 0.84,
+      "风格匹配": 0.83
+    },
+    "rubricId": "preparation"
+  },
+  "criticalCount": 0,
+  "mustCount": 0,
+  "shouldCount": 1,
+  "niceCount": 2,
+  "issues": [
+    {
+      "id": "iss-prep-001",
+      "severity": "should",
+      "category": "style",
+      "ruleId": "S-STYLE-01",
+      "message": "outline.synopsis 略偏书面化，与 campus-fresh 风格的偏好略有偏差。",
+      "suggestion": "把「叙述聚焦在」等表达改成更口语 / 更近的句法。",
+      "location": {
+        "type": "global"
+      },
+      "createdAt": "2026-05-13T18:30:00Z",
+      "createdBy": "style-auditor"
+    }
+  ],
+  "nextAction": "proceed",
+  "retryCount": 0,
+  "maxRetries": 2,
+  "createdAt": "2026-05-13T18:35:00Z",
+  "createdBy": "director",
+  "notes": "Bible 通过；存在 1 个 should issue，作为后续 SceneWriter 阶段的提示带入即可。"
+}

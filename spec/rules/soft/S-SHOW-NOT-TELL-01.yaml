@@ -1,0 +1,30 @@
+id: S-SHOW-NOT-TELL-01
+name: 动作呈现 vs 直接告诉
+kind: soft
+severity: should
+category: style
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [SceneDraft]
+condition: |
+  情绪 / 内在状态的呈现方式应以「动作 + 细节 + 环境衬托」为主，「直陈情绪标签」为辅。
+  统计单元为带情绪指向的句子，分类为：
+    - SHOW：通过具体动作 / 表情 / 环境暗示情绪（「她把笔尖抵在指节上敲了一下」）；
+    - TELL：直接命名情绪（「她非常紧张」「他感到很愤怒」「她心如刀绞」）。
+  阈值（默认）：
+    - SHOW / (SHOW + TELL) ≥ 0.6；
+    - 单场景 TELL 出现 > 4 次升级为 should-warn；> 8 次升级为 must。
+  允许的例外：character_voicer 输出的内心独白中允许更多直陈，但在 SceneWriter 渲染时仍受本规则约束。
+detection:
+  strategy: llm
+  via: detect_show_not_tell
+  fallbacks:
+    - via: style-auditor
+message: |
+  本场景中「直陈情绪」的比例偏高，缺少动作 / 细节呈现。
+suggestion: |
+  把「她非常紧张」改成可见的动作（呼吸、动作小节、视线焦点变化）；
+  把抽象状态（「他陷入了沉思」）改成具体行为（「他翻完那页，没翻下一页」）。
+references:
+  - schemas/StyleProfile.schema.json
+  - spec/skills/detect_show_not_tell/SKILL.md

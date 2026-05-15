@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/extensions/character-background-standard/schema-ext.json",
+  "title": "Character.modules.background 字段扩展",
+  "description": "由 ext.character.background.standard 写入 Character.modules.background 命名空间。",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "birthplace": {
+      "type": "string",
+      "description": "出生地（中文）",
+      "maxLength": 64
+    },
+    "family": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "structure": {
+          "type": "string",
+          "enum": ["nuclear", "single_parent", "extended", "blended", "orphan", "guardian", "other"]
+        },
+        "father": { "type": "string", "maxLength": 256 },
+        "mother": { "type": "string", "maxLength": 256 },
+        "siblings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "relation": { "type": "string", "enum": ["older_brother", "older_sister", "younger_brother", "younger_sister", "twin"] },
+              "name": { "type": "string", "maxLength": 32 },
+              "ageGap": { "type": "integer", "minimum": -50, "maximum": 50 },
+              "note": { "type": "string", "maxLength": 256 }
+            }
+          },
+          "maxItems": 8
+        },
+        "atmosphere": {
+          "type": "string",
+          "description": "家庭氛围（中文标签）",
+          "maxLength": 128
+        }
+      }
+    },
+    "education": {
+      "type": "array",
+      "description": "学习经历",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stage"],
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": ["pre_school", "primary", "junior_high", "senior_high", "vocational", "undergraduate", "postgraduate", "self_taught", "other"]
+          },
+          "school": { "type": "string", "maxLength": 64 },
+          "yearRange": {
+            "type": "array",
+            "items": { "type": "string", "maxLength": 16 },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "achievements": { "type": "string", "maxLength": 256 },
+          "challenges": { "type": "string", "maxLength": 256 }
+        }
+      },
+      "maxItems": 6
+    },
+    "formativeEvents": {
+      "type": "array",
+      "description": "对角色性格 / 价值观产生形成性影响的事件",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["summary", "ageOrYear"],
+        "properties": {
+          "summary": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "ageOrYear": { "type": "string", "maxLength": 32 },
+          "kind": {
+            "type": "string",
+            "enum": ["family", "school", "friendship", "loss", "achievement", "trauma", "discovery", "betrayal", "other"]
+          },
+          "impactSummary": { "type": "string", "maxLength": 256 }
+        }
+      },
+      "maxItems": 5
+    },
+    "formativeRelations": {
+      "type": "array",
+      "description": "影响角色形成的关键关系",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "description"],
+        "properties": {
+          "role": { "type": "string", "maxLength": 32 },
+          "description": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "currentStatus": { "type": "string", "maxLength": 64 }
+        }
+      },
+      "maxItems": 8
+    },
+    "economicHistory": {
+      "type": "array",
+      "description": "家庭经济条件的变迁",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["period", "level"],
+        "properties": {
+          "period": { "type": "string", "maxLength": 32 },
+          "level": { "type": "number", "minimum": 0, "maximum": 100 },
+          "note": { "type": "string", "maxLength": 256 }
+        }
+      },
+      "maxItems": 8
+    }
+  }
+}

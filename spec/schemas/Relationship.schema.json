@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/Relationship.schema.json",
+  "title": "人物关系（Relationship）",
+  "description": "两个角色之间的关系条目。关系是有向的（A 对 B 的态度与 B 对 A 的态度可以不同），按多维度数值刻画，并保留改变关系的历史事件。",
+  "type": "object",
+  "required": ["id", "from", "to", "label", "metrics", "createdAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^rel-[a-zA-Z0-9_-]{1,64}$"
+    },
+    "from": {
+      "type": "string",
+      "description": "关系起点角色 ID",
+      "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$"
+    },
+    "to": {
+      "type": "string",
+      "description": "关系终点角色 ID",
+      "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$"
+    },
+    "label": {
+      "type": "string",
+      "description": "关系标签（中文 / 英文枚举）",
+      "enum": [
+        "stranger",
+        "acquaintance",
+        "friend",
+        "close_friend",
+        "best_friend",
+        "rival",
+        "enemy",
+        "mentor",
+        "student",
+        "lover",
+        "ex_lover",
+        "family",
+        "parent",
+        "child",
+        "sibling",
+        "colleague",
+        "subordinate",
+        "superior",
+        "ally",
+        "adversary",
+        "unknown",
+        "other"
+      ]
+    },
+    "labelCustom": {
+      "type": "string",
+      "description": "当 label = other 时给出自定义中文描述",
+      "maxLength": 64
+    },
+    "metrics": {
+      "type": "object",
+      "description": "关系的多维度刻画（-1 到 1）",
+      "additionalProperties": false,
+      "required": ["trust", "affection", "respect", "dependency"],
+      "properties": {
+        "trust": {
+          "type": "number",
+          "description": "信任度",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "affection": {
+          "type": "number",
+          "description": "亲密度 / 喜爱程度",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "respect": {
+          "type": "number",
+          "description": "尊重程度",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "dependency": {
+          "type": "number",
+          "description": "依赖度（一方对另一方的需要）",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "rivalry": {
+          "type": "number",
+          "description": "竞争 / 对抗强度",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "intimacy": {
+          "type": "number",
+          "description": "心理亲密 / 自我暴露程度",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "stage": {
+      "type": "string",
+      "description": "关系所处的阶段（中文）",
+      "enum": ["initial", "developing", "stable", "tested", "strained", "broken", "rebuilt", "transformed"]
+    },
+    "history": {
+      "type": "array",
+      "description": "改变本关系的关键事件历史。运行时由 evolve_relationship Skill 在事件 commit 时增量写入。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["eventId", "storyTime", "delta", "summary"],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "description": "对应的 Event ID",
+            "minLength": 1
+          },
+          "storyTime": {
+            "type": "string",
+            "description": "事件发生的故事内时间",
+            "maxLength": 64
+          },
+          "delta": {
+            "type": "object",
+            "description": "本次事件对各维度的增量（每个字段范围 -2 到 2）",
+            "additionalProperties": false,
+            "properties": {
+              "trust": { "type": "number", "minimum": -2, "maximum": 2 },
+              "affection": { "type": "number", "minimum": -2, "maximum": 2 },
+              "respect": { "type": "number", "minimum": -2, "maximum": 2 },
+              "dependency": { "type": "number", "minimum": -2, "maximum": 2 },
+              "rivalry": { "type": "number", "minimum": -1, "maximum": 1 },
+              "intimacy": { "type": "number", "minimum": -1, "maximum": 1 }
+            }
+          },
+          "summary": {
+            "type": "string",
+            "description": "事件简述（中文）",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        }
+      },
+      "maxItems": 256
+    },
+    "secrets": {
+      "type": "array",
+      "description": "本关系中 from 角色知道但希望对 to 隐瞒（或反之）的秘密。供 ContinuityChecker 监控信息泄漏。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description", "knownBy"],
+        "properties": {
+          "description": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "knownBy": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$"
+            },
+            "minItems": 1
+          }
+        }
+      },
+      "maxItems": 16
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "本关系记录的创建时间（实际写作时间，非故事内时间）"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1024
+    }
+  }
+}

@@ -1,0 +1,27 @@
+id: R-PRESENCE-01
+name: 角色在场互斥
+kind: hard
+severity: critical
+category: presence
+appliesTo:
+  stages: [chapter-split, beat-planning, drafting, ai-validation, qa]
+  artifactTypes: [Chapter, Beat, SceneDraft]
+condition: |
+  同一角色不得在 storyTime 区间相交的两个章节 / Beat / Scene 中同时"在场"。
+  在场的判定：
+    - 章节 / Beat 的 participantIds 包含该角色；或
+    - SceneDraft.participants 包含该角色。
+  此外：
+    - Scene 中被命名出场的角色必须落在 Beat.participantIds 与 Chapter.participantIds 内；
+    - 出现"陌生人 / 路人 / 售货员"等不可命名 NPC 时不视为命名角色。
+detection:
+  strategy: deterministic
+  via: detect_continuity_issues
+message: |
+  发现角色同时出现在两个不应重叠的位置，违反在场互斥。
+suggestion: |
+  请检查相关章节 / Beat 的 storyTime 区间或 participantIds；如需安排"分身"或"梦境"，请通过 specialRules 显式登记。
+references:
+  - schemas/Chapter.schema.json
+  - schemas/Beat.schema.json
+  - schemas/SceneDraft.schema.json

@@ -1,0 +1,33 @@
+{
+  "id": "ext.character.personality.mbti",
+  "name": "角色性格模块（MBTI）",
+  "kind": "agent_module",
+  "version": "0.1.0",
+  "specVersion": ">=0.1.0 <1.0.0",
+  "description": "为角色填充 MBTI 类型与认知功能堆栈。与 bigfive 模块并存，写入 Character.modules.personality.mbti。",
+  "tags": ["character", "personality", "mbti"],
+  "extends": {
+    "agent": "character-designer"
+  },
+  "provides": {
+    "hook": "personality",
+    "subNamespace": "mbti",
+    "schemaPatch": "schema-ext.json",
+    "fields": [
+      "modules.personality.mbti.type",
+      "modules.personality.mbti.cognitiveFunctions",
+      "modules.personality.mbti.notes"
+    ]
+  },
+  "dependsOn": [
+    { "id": "ext.character.base", "version": "^0.1.0" }
+  ],
+  "requires": {
+    "reads": ["Character.core", "Character.modules.background"],
+    "llmTiers": ["small"]
+  },
+  "priority": 50,
+  "enabled": true,
+  "scope": "global",
+  "onFailure": "skip"
+}

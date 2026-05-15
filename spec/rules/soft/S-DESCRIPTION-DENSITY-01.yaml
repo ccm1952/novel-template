@@ -1,0 +1,37 @@
+id: S-DESCRIPTION-DENSITY-01
+name: 描写密度（防长描写堵塞）
+kind: soft
+severity: should
+category: pacing
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [SceneDraft]
+condition: |
+  把场景段落按主导内容分类为：
+    - DESCRIPTION（描写：环境 / 物件 / 外貌 / 内心状态铺陈）；
+    - ACTION（动作 / 事件推进）；
+    - DIALOGUE（对白，含归属语）；
+    - INTERNAL_MONOLOGUE（内心独白）。
+
+  约束：
+    - 连续 ≥ 3 段都是 DESCRIPTION 触发 should；连续 ≥ 5 段升级为 must；
+    - 全场景 DESCRIPTION 段落占比应 ≤ StyleProfile.pacing.descriptionRatioMax（默认 0.5）；
+    - 高张力 Beat（tensionLevel ≥ 4）中 DESCRIPTION 占比应 ≤ 0.3；
+    - 内心独白段同样受 DESCRIPTION 上限约束（独白堆叠也是堵塞）。
+
+  允许风格化例外：StyleProfile.narrativeVoice.density = lush（浓密派）时 descriptionRatioMax 上调 0.2，连续描写阈值上调 1。
+detection:
+  strategy: deterministic
+  via: score_text_style
+  fallbacks:
+    - via: style-auditor
+message: |
+  本场景描写段落连续堆叠或总占比过高，阅读节奏被堵塞。
+suggestion: |
+  - 在描写段中间插入一句动作 / 一句对白；
+  - 把某段长描写改写为「角色视线扫过 + 一件具体物」的短聚焦；
+  - 把内心独白拆成「外部动作 + 一句内心定义」的对位结构。
+references:
+  - schemas/StyleProfile.schema.json
+  - schemas/Beat.schema.json
+  - spec/skills/score_text_style/SKILL.md

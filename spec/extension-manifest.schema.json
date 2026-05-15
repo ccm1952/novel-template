@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/extension-manifest.schema.json",
+  "title": "扩展 Manifest",
+  "description": "novel-template 扩展模块的 manifest.json 数据契约。每个扩展（agent_module、skill、rule、schema_patch、style_profile、stage_module 等）通过本 schema 声明自身元数据，运行时按目录扫描后注册。",
+  "type": "object",
+  "required": ["id", "name", "kind", "version", "specVersion"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "扩展唯一标识。命名约定：内置以 ext.<domain>.<name>，第三方以 ext.<vendor>.<domain>.<name>。仅可包含点号、字母、数字、连字符、下划线。",
+      "pattern": "^[a-zA-Z0-9_.-]+$",
+      "minLength": 3,
+      "maxLength": 128
+    },
+    "name": {
+      "type": "string",
+      "description": "可读名称（中文）",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "kind": {
+      "type": "string",
+      "description": "扩展类别",
+      "enum": [
+        "agent_module",
+        "agent_replace",
+        "agent_wrap",
+        "skill",
+        "rule",
+        "schema_patch",
+        "style_profile",
+        "stage_module",
+        "rubric"
+      ]
+    },
+    "version": {
+      "type": "string",
+      "description": "扩展自身版本号，SemVer 格式",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[\\w.+-]+)?$"
+    },
+    "specVersion": {
+      "type": "string",
+      "description": "兼容的规范版本区间，使用 node-semver 风格的约束表达式，例如 \">=0.1.0 <1.0.0\"",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string",
+      "description": "扩展功能的简短中文说明",
+      "maxLength": 1024
+    },
+    "author": {
+      "type": "string",
+      "description": "作者标识，可为人名、组织名或邮箱",
+      "maxLength": 128
+    },
+    "tags": {
+      "type": "array",
+      "description": "便于检索的标签",
+      "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+      "maxItems": 32
+    },
+    "extends": {
+      "type": "object",
+      "description": "扩展所挂载的目标。不同 kind 使用不同字段；通常只填一个。",
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "type": "string",
+          "description": "目标 Agent ID（适用于 agent_module、agent_replace、agent_wrap）",
+          "minLength": 1
+        },
+        "stage": {
+          "type": "string",
+          "description": "目标 Stage ID（适用于 stage_module）",
+          "minLength": 1
+        },
+        "schema": {
+          "type": "string",
+          "description": "目标 Schema $id（适用于 schema_patch）",
+          "minLength": 1
+        }
+      }
+    },
+    "provides": {
+      "type": "object",
+      "description": "扩展对外提供的能力声明，运行时按此字段做注册与冲突检测",
+      "additionalProperties": true,
+      "properties": {
+        "hook": {
+          "type": "string",
+          "description": "agent_module 类型扩展挂载的 hook 名称，必须是目标 Agent spec 中定义的 hook"
+        },
+        "subNamespace": {
+          "type": "string",
+          "description": "在 modules.<hook>.<subNamespace> 下写入。当同一 hook 下有多个并列模块时（如 personality.bigfive 与 personality.mbti），用此字段区分。",
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "schemaPatch": {
+          "type": "string",
+          "description": "对应的 schema patch 文件路径或锚点 ID，例如 'schemas/Character#modules/background'"
+        },
+        "fields": {
+          "type": "array",
+          "description": "明确列出本扩展会写入的字段（schema 路径），运行时用于运行时拦截越权写入",
+          "items": { "type": "string" }
+        },
+        "skills": {
+          "type": "array",
+          "description": "扩展自身注册的 Skill ID 列表（kind=skill 时使用）",
+          "items": { "type": "string" }
+        },
+        "rules": {
+          "type": "array",
+          "description": "扩展自身注册的 Rule ID 列表（kind=rule 时使用）",
+          "items": { "type": "string" }
+        },
+        "stepId": {
+          "type": "string",
+          "description": "stage_module 在阶段流水线中的步骤 ID"
+        },
+        "position": {
+          "type": "string",
+          "description": "stage_module 插入位置。允许形式：start、end、before:<stepId>、after:<stepId>",
+          "pattern": "^(start|end|before:[\\w-]+|after:[\\w-]+)$"
+        }
+      }
+    },
+    "requires": {
+      "type": "object",
+      "description": "扩展执行时需要访问的资源声明，越权访问会被运行时拦截",
+      "additionalProperties": false,
+      "properties": {
+        "reads": {
+          "type": "array",
+          "description": "需要读取的 schema 路径列表",
+          "items": { "type": "string" }
+        },
+        "skills": {
+          "type": "array",
+          "description": "执行中需要调用的 Skill ID 列表",
+          "items": { "type": "string" }
+        },
+        "llmTiers": {
+          "type": "array",
+          "description": "需要调用的 LLM tier",
+          "items": { "type": "string", "enum": ["small", "medium", "large"] }
+        }
+      }
+    },
+    "dependsOn": {
+      "type": "array",
+      "description": "依赖的其他扩展列表，运行时按此字段做拓扑排序",
+      "items": {
+        "type": "object",
+        "required": ["id", "version"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "version": {
+            "type": "string",
+            "description": "node-semver 风格的版本约束，例如 '^0.1.0'",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "conflictsWith": {
+      "type": "array",
+      "description": "与本扩展互斥的扩展 ID 列表（启用其中之一时报错）",
+      "items": { "type": "string" }
+    },
+    "priority": {
+      "type": "integer",
+      "description": "扩展执行优先级。同 hook 下按 priority 升序执行；priority 相同则按 ID 字典序。Replace 模式下需要 ≥ 100。",
+      "minimum": 0,
+      "maximum": 1000,
+      "default": 50
+    },
+    "mode": {
+      "type": "string",
+      "description": "Replace / Wrap 模式下的具体模式，agent_module 不需要填写",
+      "enum": ["replace", "before", "after", "around"]
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "本扩展是否默认启用。即便为 true，仍需在 project.json.enabledExtensions 中显式启用才会被加载。",
+      "default": true
+    },
+    "scope": {
+      "type": "string",
+      "description": "可见范围。global 表示放在模板仓库的 extensions/ 目录下；project 表示放在某 Project 自身的 extensions/ 目录下，仅该 Project 可见。",
+      "enum": ["global", "project"],
+      "default": "global"
+    },
+    "onFailure": {
+      "type": "string",
+      "description": "扩展执行抛错时的降级策略",
+      "enum": ["skip", "retry", "fail"],
+      "default": "skip"
+    },
+    "experimental": {
+      "type": "boolean",
+      "description": "是否为实验性扩展（不保证向后兼容）",
+      "default": false
+    },
+    "homepage": {
+      "type": "string",
+      "description": "扩展的项目主页或文档 URL",
+      "format": "uri"
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "agent_module" } } },
+      "then": {
+        "required": ["extends", "provides"],
+        "properties": {
+          "extends": { "required": ["agent"] },
+          "provides": { "required": ["hook"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "agent_replace" } } },
+      "then": {
+        "required": ["extends", "mode", "priority"],
+        "properties": {
+          "extends": { "required": ["agent"] },
+          "mode": { "const": "replace" },
+          "priority": { "minimum": 100 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "agent_wrap" } } },
+      "then": {
+        "required": ["extends", "mode"],
+        "properties": {
+          "extends": { "required": ["agent"] },
+          "mode": { "enum": ["before", "after", "around"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "stage_module" } } },
+      "then": {
+        "required": ["extends", "provides"],
+        "properties": {
+          "extends": { "required": ["stage"] },
+          "provides": { "required": ["stepId", "position"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "schema_patch" } } },
+      "then": {
+        "required": ["extends"],
+        "properties": {
+          "extends": { "required": ["schema"] }
+        }
+      }
+    }
+  ]
+}

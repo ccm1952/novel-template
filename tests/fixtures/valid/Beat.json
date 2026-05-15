@@ -1,0 +1,42 @@
+{
+  "id": "beat-ep01-01",
+  "projectId": "short-story-001",
+  "chapterId": "ch-ep01",
+  "index": 1,
+  "title": "教室空了",
+  "purpose": "建立时间 / 地点 / 林晓孤独的安全感；让陈舟的出现作为一次温和的「扰动」。",
+  "storyTime": "2024-05-15T17:30:00",
+  "duration": "约 10 分钟",
+  "location": "loc-classroom-001",
+  "participantIds": [
+    "ch-001"
+  ],
+  "pov": "ch-001",
+  "outlineNodeIds": [
+    "node-001-hook"
+  ],
+  "conflictHooks": [
+    {
+      "description": "林晓内心的「想独处」与即将到来的他人之间的微小张力。",
+      "betweenCharacterIds": [
+        "ch-001"
+      ],
+      "intensity": 1
+    }
+  ],
+  "expectedStateDeltas": [
+    {
+      "description": "林晓建立独自值日的预期；为后面的反差铺垫。",
+      "targetCharacterId": "ch-001",
+      "kind": "emotion"
+    }
+  ],
+  "moodTarget": "平静中带一点孤独",
+  "tensionLevel": 1,
+  "expectedWords": 800,
+  "openingHook": "铃声散去之后，最后一排只剩下一张被翻乱的卷子。",
+  "closingHook": "她回头时，看见有人站在窗边——那是她以为已经走掉的陈舟。",
+  "foreshadows": [
+    "陈舟「会留下来」的形象"
+  ]
+}

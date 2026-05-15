@@ -1,0 +1,24 @@
+id: S-SENSORY-01
+name: 感官多样性
+kind: soft
+severity: should
+category: style
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [SceneDraft]
+condition: |
+  在场景正文中，感官描写（visual / auditory / olfactory / tactile / gustatory / internal）的分布应满足：
+    - StyleProfile.sensoryEmphasis 中列出的感官至少应有 2 种出现；
+    - 任意单一感官的占比 ≤ 0.7；
+    - 场景字数 ≥ 800 时，至少出现 3 种感官。
+  internal（心理感受）独立计数，不算作前 5 种感官的替代。
+detection:
+  strategy: deterministic
+  via: detect_sensory_balance
+message: |
+  本场景感官分布过于偏科：单一感官占比过高 或 应出现的感官缺席。
+suggestion: |
+  在描写性段落中补入听觉 / 触觉 / 嗅觉的细节；避免连续多段只用视觉描写。
+references:
+  - schemas/StyleProfile.schema.json
+  - spec/skills/detect_sensory_balance/SKILL.md

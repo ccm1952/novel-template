@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/StyleProfile.schema.json",
+  "title": "写作风格档案（StyleProfile）",
+  "description": "整部小说的语言风格规范。Stage 1 由 StyleCurator 产出（通常引用一个 ext.style.* 扩展，并叠加用户偏好）。Scene Writer 写作时按本档案执行，Style Auditor 按本档案打分。",
+  "type": "object",
+  "required": ["id", "projectId", "createdAt", "extensionRef", "pov", "tense"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+    "projectId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "extensionRef": {
+      "type": "string",
+      "description": "底层风格扩展的 ID，例如 ext.style.campus-fresh。本档案在该扩展默认值的基础上叠加 overrides。",
+      "pattern": "^ext\\.style\\.[a-zA-Z0-9_.-]+$"
+    },
+    "name": {
+      "type": "string",
+      "description": "风格档案的可读名称（中文）",
+      "maxLength": 64
+    },
+    "description": {
+      "type": "string",
+      "description": "风格简介（中文）",
+      "maxLength": 1024
+    },
+    "pov": {
+      "type": "string",
+      "description": "叙述人称",
+      "enum": ["first", "third_limited", "third_omniscient", "second", "mixed"]
+    },
+    "tense": {
+      "type": "string",
+      "enum": ["past", "present", "mixed"]
+    },
+    "narrativeVoice": {
+      "type": "object",
+      "description": "叙述声音的特征",
+      "additionalProperties": false,
+      "properties": {
+        "formality": {
+          "type": "string",
+          "description": "正式度",
+          "enum": ["very_informal", "informal", "neutral", "formal", "very_formal"]
+        },
+        "tone": {
+          "type": "array",
+          "description": "基调关键词（中文）",
+          "items": { "type": "string", "minLength": 1, "maxLength": 16 },
+          "maxItems": 8
+        },
+        "humor": {
+          "type": "string",
+          "description": "幽默风格",
+          "enum": ["none", "dry", "playful", "absurd", "satirical"]
+        },
+        "lyricism": {
+          "type": "number",
+          "description": "抒情程度，0-1。1 表示极度抒情、多比喻。",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "distance": {
+          "type": "string",
+          "description": "叙述者与角色心理的距离",
+          "enum": ["very_close", "close", "neutral", "distant", "panoramic"]
+        }
+      }
+    },
+    "lexical": {
+      "type": "object",
+      "description": "词汇层面的规范",
+      "additionalProperties": false,
+      "properties": {
+        "registerLevel": {
+          "type": "string",
+          "description": "用词层级",
+          "enum": ["spoken_casual", "spoken_neutral", "written_neutral", "literary", "classical"]
+        },
+        "preferredWords": {
+          "type": "array",
+          "description": "偏好使用的中文词汇 / 句式",
+          "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+          "maxItems": 64
+        },
+        "avoidWords": {
+          "type": "array",
+          "description": "应避免的词汇 / 网络流行语 / 时代不符的词",
+          "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+          "maxItems": 64
+        },
+        "punctuationStyle": {
+          "type": "string",
+          "description": "标点风格",
+          "enum": ["standard_zh", "western", "minimal", "decorative"]
+        }
+      }
+    },
+    "syntax": {
+      "type": "object",
+      "description": "句法 / 节奏",
+      "additionalProperties": false,
+      "properties": {
+        "sentenceLength": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "preferredAvg": { "type": "integer", "minimum": 4, "maximum": 80 },
+            "tolerance": { "type": "integer", "minimum": 1, "maximum": 40 },
+            "shortSentenceRatio": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "paragraphLength": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "preferredAvg": { "type": "integer", "minimum": 1, "maximum": 30 },
+            "tolerance": { "type": "integer", "minimum": 0, "maximum": 20 }
+          }
+        },
+        "dialogueRatio": {
+          "type": "object",
+          "description": "对白占比的期望区间",
+          "additionalProperties": false,
+          "properties": {
+            "min": { "type": "number", "minimum": 0, "maximum": 1 },
+            "max": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
+    "rhetoric": {
+      "type": "object",
+      "description": "修辞偏好",
+      "additionalProperties": false,
+      "properties": {
+        "preferredDevices": {
+          "type": "array",
+          "description": "推荐使用的修辞（中文）",
+          "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+          "maxItems": 16
+        },
+        "avoidDevices": {
+          "type": "array",
+          "description": "应避免的修辞",
+          "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+          "maxItems": 16
+        },
+        "metaphorDensity": {
+          "type": "number",
+          "description": "比喻密度，0-1",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "dialogue": {
+      "type": "object",
+      "description": "对白特征",
+      "additionalProperties": false,
+      "properties": {
+        "naturalness": {
+          "type": "number",
+          "description": "口语化程度",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "tagStyle": {
+          "type": "string",
+          "description": "对话标签风格",
+          "enum": ["minimal", "neutral", "expressive"]
+        },
+        "useActionBeats": {
+          "type": "boolean",
+          "description": "是否倾向使用动作小节代替对话标签",
+          "default": true
+        },
+        "lineFormat": {
+          "type": "string",
+          "description": "对白排版格式",
+          "enum": ["quoted_zh", "dash", "mixed"],
+          "default": "quoted_zh"
+        }
+      }
+    },
+    "pacingStyle": {
+      "type": "string",
+      "description": "节奏风格",
+      "enum": ["slow_burn", "balanced", "brisk", "frenetic"]
+    },
+    "sensoryEmphasis": {
+      "type": "array",
+      "description": "强调的感官（如 视觉、听觉、嗅觉、触觉、味觉）",
+      "items": {
+        "type": "string",
+        "enum": ["visual", "auditory", "olfactory", "tactile", "gustatory", "internal"]
+      },
+      "maxItems": 6
+    },
+    "exampleSnippets": {
+      "type": "array",
+      "description": "范例段落，供 Scene Writer 做 few-shot 检索 / 风格示范",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^snip-[a-zA-Z0-9_-]{1,64}$" },
+          "text": { "type": "string", "minLength": 1, "maxLength": 4096 },
+          "tags": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+            "maxItems": 8
+          },
+          "sceneType": {
+            "type": "string",
+            "description": "适用场景类型，如 日常 / 冲突 / 抒情",
+            "maxLength": 32
+          }
+        }
+      },
+      "maxItems": 32
+    },
+    "overrides": {
+      "type": "object",
+      "description": "对底层风格扩展的字段级覆盖，结构与本 schema 一致（按需局部覆盖）",
+      "additionalProperties": true
+    },
+    "userPreferences": {
+      "type": "object",
+      "description": "用户的个性化偏好（敏感度、长度、视角偏好等）",
+      "additionalProperties": false,
+      "properties": {
+        "sensitivityLevel": {
+          "type": "string",
+          "enum": ["strict", "moderate", "open"]
+        },
+        "preferredChapterLength": { "type": "integer", "minimum": 500, "maximum": 50000 },
+        "extraNotes": { "type": "string", "maxLength": 2048 }
+      }
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2048
+    }
+  }
+}

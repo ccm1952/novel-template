@@ -1,0 +1,112 @@
+[
+  {
+    "id": "rel-001-002",
+    "from": "ch-001",
+    "to": "ch-002",
+    "label": "acquaintance",
+    "metrics": {
+      "trust": 0.20,
+      "affection": 0.05,
+      "respect": 0.45,
+      "dependency": 0.00,
+      "rivalry": 0.00,
+      "intimacy": 0.05
+    },
+    "stage": "initial",
+    "history": [],
+    "secrets": [],
+    "createdAt": "2026-05-10T11:30:00Z"
+  },
+  {
+    "id": "rel-002-001",
+    "from": "ch-002",
+    "to": "ch-001",
+    "label": "acquaintance",
+    "metrics": {
+      "trust": 0.25,
+      "affection": 0.05,
+      "respect": 0.40,
+      "dependency": 0.00,
+      "rivalry": 0.00,
+      "intimacy": 0.05
+    },
+    "stage": "initial",
+    "history": [],
+    "secrets": [],
+    "createdAt": "2026-05-10T11:30:00Z"
+  },
+  {
+    "id": "rel-001-003",
+    "from": "ch-001",
+    "to": "ch-003",
+    "label": "best_friend",
+    "metrics": {
+      "trust": 0.75,
+      "affection": 0.70,
+      "respect": 0.55,
+      "dependency": 0.40,
+      "rivalry": 0.00,
+      "intimacy": 0.65
+    },
+    "stage": "stable",
+    "history": [],
+    "secrets": [
+      { "description": "林晓没和苏倩说她报志愿主要想去的是省外。", "knownBy": ["ch-001"] }
+    ],
+    "createdAt": "2026-05-10T11:30:00Z"
+  },
+  {
+    "id": "rel-003-001",
+    "from": "ch-003",
+    "to": "ch-001",
+    "label": "best_friend",
+    "metrics": {
+      "trust": 0.80,
+      "affection": 0.75,
+      "respect": 0.50,
+      "dependency": 0.55,
+      "rivalry": 0.00,
+      "intimacy": 0.60
+    },
+    "stage": "stable",
+    "history": [],
+    "secrets": [],
+    "createdAt": "2026-05-10T11:30:00Z"
+  },
+  {
+    "id": "rel-002-003",
+    "from": "ch-002",
+    "to": "ch-003",
+    "label": "acquaintance",
+    "metrics": {
+      "trust": 0.20,
+      "affection": 0.00,
+      "respect": 0.35,
+      "dependency": 0.00,
+      "rivalry": 0.00,
+      "intimacy": 0.00
+    },
+    "stage": "initial",
+    "history": [],
+    "secrets": [],
+    "createdAt": "2026-05-10T11:30:00Z"
+  },
+  {
+    "id": "rel-003-002",
+    "from": "ch-003",
+    "to": "ch-002",
+    "label": "acquaintance",
+    "metrics": {
+      "trust": 0.20,
+      "affection": 0.05,
+      "respect": 0.40,
+      "dependency": 0.00,
+      "rivalry": 0.00,
+      "intimacy": 0.00
+    },
+    "stage": "initial",
+    "history": [],
+    "secrets": [],
+    "createdAt": "2026-05-10T11:30:00Z"
+  }
+]

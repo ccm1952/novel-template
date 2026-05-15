@@ -1,0 +1,58 @@
+{
+  "extensionRef": "ext.style.witty-colloquial",
+  "pov": "first",
+  "tense": "past",
+  "narrativeVoice": {
+    "formality": "informal",
+    "tone": ["俏皮", "自嘲", "微讽"],
+    "humor": "playful",
+    "lyricism": 0.15,
+    "distance": "close"
+  },
+  "lexical": {
+    "registerLevel": "spoken_casual",
+    "preferredWords": ["地铁", "外卖", "群聊", "加班", "甲方", "咖啡", "周五", "工位", "同事", "段子"],
+    "avoidWords": ["典", "破防", "yyds", "绝绝子", "炸裂"],
+    "punctuationStyle": "standard_zh"
+  },
+  "syntax": {
+    "sentenceLength": {
+      "preferredAvg": 15,
+      "tolerance": 6,
+      "shortSentenceRatio": 0.55
+    },
+    "paragraphLength": {
+      "preferredAvg": 4,
+      "tolerance": 2
+    },
+    "dialogueRatio": {
+      "min": 0.4,
+      "max": 0.65
+    }
+  },
+  "rhetoric": {
+    "preferredDevices": ["类比", "夸张", "自嘲", "夹叙夹议"],
+    "avoidDevices": ["纯抒情", "宏大叙事"],
+    "metaphorDensity": 0.6
+  },
+  "dialogue": {
+    "naturalness": 0.85,
+    "tagStyle": "expressive",
+    "useActionBeats": true,
+    "lineFormat": "quoted_zh"
+  },
+  "pacingStyle": "brisk",
+  "sensoryEmphasis": ["auditory", "internal"],
+  "exampleSnippets": [
+    {
+      "id": "snip-001",
+      "tags": ["开场", "通勤"],
+      "sceneType": "atmosphere",
+      "text": "范例文本由扩展的 data/snippets.json 提供完整内容；此处仅留索引占位。"
+    }
+  ],
+  "userPreferences": {
+    "sensitivityLevel": "moderate",
+    "extraNotes": "适度使用 2010-2018 区间的流行语，避免过新的网络梗。"
+  }
+}

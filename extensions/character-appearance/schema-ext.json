@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/extensions/character-appearance/schema-ext.json",
+  "title": "Character.modules.appearance 字段扩展",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "face": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shape": { "type": "string", "maxLength": 64 },
+        "eyes": { "type": "string", "maxLength": 64 },
+        "skin": { "type": "string", "maxLength": 64 },
+        "expressionDefault": { "type": "string", "maxLength": 64 }
+      }
+    },
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "heightCm": { "type": "integer", "minimum": 50, "maximum": 230 },
+        "build": { "type": "string", "enum": ["slim", "average", "athletic", "stocky", "plus", "lanky", "petite", "other"] },
+        "posture": { "type": "string", "maxLength": 64 }
+      }
+    },
+    "aura": {
+      "type": "array",
+      "description": "气质标签（中文）",
+      "items": { "type": "string", "maxLength": 32 },
+      "maxItems": 8
+    },
+    "dressing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "style": { "type": "string", "maxLength": 128 },
+        "preferredColors": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 16 },
+          "maxItems": 6
+        },
+        "items": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 64 },
+          "maxItems": 8
+        }
+      }
+    },
+    "signature": {
+      "type": "array",
+      "description": "招牌细节（中文短句）",
+      "items": { "type": "string", "maxLength": 128 },
+      "maxItems": 5
+    }
+  }
+}

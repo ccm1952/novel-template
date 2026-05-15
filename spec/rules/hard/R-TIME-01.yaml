@@ -1,0 +1,28 @@
+id: R-TIME-01
+name: 时间单调
+kind: hard
+severity: critical
+category: time
+appliesTo:
+  stages: [chapter-split, beat-planning, drafting, ai-validation, qa]
+  artifactTypes: [Chapter, Beat, SceneDraft, Event]
+condition: |
+  在同一线性叙事下，章节 / Beat / Scene / Event 的 storyTime 必须单调递增。
+  例外：当文本通过明确的 flashback 标记（如「三个月前」/「回到那一天」）切入回忆段时，允许内部 storyTime 回退，
+  但必须在 SceneDraft.notes 或 Beat.notes 中显式标注 `flashback: true`，
+  且回忆段结束后必须回到主时间线（即结束位置的 storyTime ≥ 进入回忆前的 storyTime）。
+  禁止：
+    - chapters 数组中相邻章节 storyTimeStart 倒序；
+    - 同一章节内 beats 倒序；
+    - events.jsonl 中 scene_confirmed / chapter_confirmed 事件的 storyTime 非单调。
+detection:
+  strategy: deterministic
+  via: detect_continuity_issues
+message: |
+  发现时间倒序：不应当出现的事件时间回退（未标注 flashback）。
+suggestion: |
+  调整 chapters / beats / scenes 的顺序，使 storyTime 单调；若有意做回忆段，请在 notes 中显式标注 flashback。
+references:
+  - spec/pipeline.md
+  - schemas/Chapter.schema.json
+  - schemas/Event.schema.json

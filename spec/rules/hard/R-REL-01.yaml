@@ -1,0 +1,27 @@
+id: R-REL-01
+name: 关系跃迁不可跨级
+kind: hard
+severity: must
+category: relationship
+appliesTo:
+  stages: [drafting, ai-validation, revision, qa]
+  artifactTypes: [SceneDraft, Event]
+condition: |
+  角色对他人的行为 / 台词必须与当前 Relationship.metrics 一致，不允许"无事件支撑的关系跃迁"。
+  示范规则（数值参考）：
+    - trust < 0.3 时，不应出现"托付生死 / 主动吐露重大秘密 / 把孩子托付给对方"；
+    - affection < 0 时，不应出现"主动亲昵肢体接触 / 公开赞美 / 主动馈赠贵重物品"；
+    - respect < 0 时，不应出现"主动请教 / 把工作交给对方负责";
+    - rivalry > 0.7 时，不应出现"无缘由的合作 / 把利益让渡给对方"。
+  例外：上述跃迁若发生在本场景内并伴随触发事件（如对方刚救了主角的命），可以；
+        但事件必须在文本中显式呈现，且该 Event 的 consequences 应包含相应 relation_update。
+detection:
+  strategy: llm
+  via: detect_continuity_issues
+message: |
+  发现违反关系状态的行为：当前 Relationship 不支持此互动强度。
+suggestion: |
+  请在本场景中先呈现导致关系变化的具体事件，再让角色做出对应反应；或调整反应强度使其匹配当前 metrics。
+references:
+  - schemas/Relationship.schema.json
+  - spec/skills/evolve_relationship/SKILL.md

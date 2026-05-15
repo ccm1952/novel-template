@@ -1,0 +1,36 @@
+id: S-RELATIONSHIP-DECAY-01
+name: 长期无互动关系自然衰减
+kind: soft
+severity: should
+category: continuity
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [Chapter, Event]
+condition: |
+  长篇创作中，两个角色之间的关系（Relationship）若长期没有共同出现 / 互动，其内在数值应当随时间自然衰减：
+
+  - 连续 ≥ 5 章 该 Relationship 未有任何对应的 scene_confirmed / offscreen_event 互动事件；
+  - 此时若 `metrics.intimacy / dependency` 保持原值不变，触发 should；
+  - 若 `metrics.trust / affection` 长期不变且无衰减事件，触发 nice；
+  - 衰减节奏建议（默认）：每跨 1 章无互动，`intimacy / dependency` 各 -0.02；`trust / affection` 各 -0.01。
+
+  例外：
+  - Relationship.metadata.frozen=true 时不衰减（用于「亡者 / 远在他乡且彼此默契的伙伴」等设定）；
+  - 当对应 character 之一 status ∈ {dead, missing} 时衰减暂停（与 R-DEATH-PERMANENCE-01 协作）。
+
+  本规则仅对长篇生效（lengthCategory ∈ {novella, novel}），短篇默认 disable。
+detection:
+  strategy: rule
+  via: compute_relationship_decay
+  fallbacks:
+    - via: longform-continuity-auditor
+message: |
+  发现某关系长期无互动但 metrics 未发生预期衰减。
+suggestion: |
+  方案 A：在长间隔的某章后追加一条 offscreen_event 解释 metric 变化；
+  方案 B：在该关系上设置 `metadata.frozen=true` 并说明理由；
+  方案 C：在某章中安排一个短互动场景，让关系重新「活」起来。
+references:
+  - schemas/Relationship.schema.json
+  - schemas/Event.schema.json
+  - skills/compute_relationship_decay

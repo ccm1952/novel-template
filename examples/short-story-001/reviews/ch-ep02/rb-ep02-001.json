@@ -1,0 +1,42 @@
+{
+  "id": "rb-ep02-001",
+  "projectId": "short-story-001",
+  "chapterId": "ch-ep02",
+  "appliesToDraftVersion": 1,
+  "fromHuman": true,
+  "author": "demo-author",
+  "createdAt": "2026-05-14T11:25:00Z",
+  "rawText": "对白偏低我同意。但我不想让陈舟话变多——他就是那种不爱说话的。能不能在借伞那里只加一句林晓很轻地问一声「你呢」，然后陈舟说「我等一下回去」就行？还伞那段，我希望林晓的同桌偶然透露陈舟那天走回家这件事，让林晓自己意识到，而不是任何人点破。开场雨景的停顿我同意。",
+  "overallIntent": "minor_fix",
+  "items": [
+    {
+      "id": "rbi-001",
+      "target": { "type": "scene", "ref": "scene-ep02-01" },
+      "issue": "对白占比偏低，但作者明确不希望陈舟话变多。",
+      "suggestion": "在借伞动作之后增加一组极短互动：林晓轻问『你呢？』，陈舟答『我等一下回去。』；不增加其它新对白。",
+      "severity": "must",
+      "expectedOutcome": "在保持陈舟「话少」基调的同时，把整章对白占比从约 0.18 提升到 ≥ 0.25。",
+      "constraints": ["陈舟新增台词不超过 1 句", "不改变借伞 / 留下做题这两件事的次序"]
+    },
+    {
+      "id": "rbi-002",
+      "target": { "type": "scene", "ref": "scene-ep02-01" },
+      "issue": "开场雨景节奏稍急。",
+      "suggestion": "在『她准备从教学楼一直冲到校门口』之前增加 1-2 句林晓对雨的细微观察。",
+      "severity": "should",
+      "expectedOutcome": "建立『凝视雨』的小停顿，与后面陈舟递伞的动作形成节奏对比。"
+    },
+    {
+      "id": "rbi-003",
+      "target": { "type": "scene", "ref": "scene-ep02-02" },
+      "issue": "还伞段需要让林晓自己意识到陈舟那天没带钱步行回家这件事，但不能由任何人主动点破。",
+      "suggestion": "通过『林晓的同桌偶然提及』这一细节自然引入，林晓在听到后不说什么、不解释；动作上只用『没有再说什么 / 抬头看了一眼黑板』收尾。",
+      "severity": "must",
+      "expectedOutcome": "让林晓内部对陈舟的看法升级（trust 显著上升），但任何一方都不点破。",
+      "constraints": ["陈舟在本场景内仍然不抬头", "不直接出现陈舟『没带钱』的对白"]
+    }
+  ],
+  "discussionRefs": ["msg-002", "msg-003", "msg-004", "msg-005"],
+  "linkedIssueIds": ["iss-ep02-001", "iss-ep02-002"],
+  "globalNote": "整章基调坚持「不说出口」；任何修订都不允许出现告白 / 承诺 / 大段心理独白。"
+}

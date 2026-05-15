@@ -1,0 +1,274 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/StoryOutline.schema.json",
+  "title": "故事大纲（StoryOutline）",
+  "description": "整部小说的脉络。包含分幕、关键节点、关键转折与结局。Stage 1 由 PlotArchitect 产出，Stage 1.5 ChapterSplitter 依据本结构拆章。",
+  "type": "object",
+  "required": ["id", "projectId", "createdAt", "structure", "acts", "nodes", "ending"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+    "projectId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "structure": {
+      "type": "string",
+      "description": "采用的结构模式",
+      "enum": ["three_act", "five_act", "kishotenketsu", "hero_journey", "vignette", "custom"]
+    },
+    "logline": {
+      "type": "string",
+      "description": "一句话故事概述（中文）",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "synopsis": {
+      "type": "string",
+      "description": "几段简介（中文），用于 ChapterSplitter 与 BeatPlanner 的上下文",
+      "maxLength": 4096
+    },
+    "themes": {
+      "type": "array",
+      "description": "主题（继承自 StoryBrief.themes，可微调）",
+      "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "centralConflict": {
+      "type": "string",
+      "description": "贯穿全篇的核心冲突（中文）",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "acts": {
+      "type": "array",
+      "description": "幕列表。对短篇通常 3 幕。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "index", "name", "goal", "nodeIds"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^act-[a-zA-Z0-9_-]{1,32}$" },
+          "index": { "type": "integer", "minimum": 1, "maximum": 10 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "goal": {
+            "type": "string",
+            "description": "本幕的叙事目的（中文）",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "nodeIds": {
+            "type": "array",
+            "description": "本幕涵盖的节点 ID（指向 nodes 字段）",
+            "items": { "type": "string", "pattern": "^node-[a-zA-Z0-9_-]{1,64}$" },
+            "minItems": 1
+          },
+          "expectedTensionRange": {
+            "type": "array",
+            "description": "本幕预期的张力区间 [min, max]，每位 1-5",
+            "items": { "type": "integer", "minimum": 1, "maximum": 5 },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "nodes": {
+      "type": "array",
+      "description": "关键节点列表（开端、激励事件、第一转折、中点、第二转折、高潮、结局等）",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "summary"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^node-[a-zA-Z0-9_-]{1,64}$" },
+          "kind": {
+            "type": "string",
+            "description": "节点类型",
+            "enum": [
+              "hook",
+              "inciting_incident",
+              "first_turn",
+              "midpoint",
+              "second_turn",
+              "climax",
+              "denouement",
+              "ending",
+              "setup",
+              "rising_action",
+              "falling_action",
+              "subplot_start",
+              "subplot_end",
+              "foreshadow",
+              "payoff",
+              "custom"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "description": "节点摘要（中文）",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "expectedStoryTime": {
+            "type": "string",
+            "description": "预期发生的故事内时间",
+            "maxLength": 64
+          },
+          "participants": {
+            "type": "array",
+            "description": "在场角色 ID 列表",
+            "items": { "type": "string", "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$" }
+          },
+          "location": {
+            "type": "string",
+            "pattern": "^loc-[a-zA-Z0-9_-]{1,64}$"
+          },
+          "consequences": {
+            "type": "array",
+            "description": "本节点应产生的关键后果（用作 ContinuityChecker 与终审的「必须实现项」）",
+            "items": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "maxItems": 16
+          },
+          "isKeyNode": {
+            "type": "boolean",
+            "description": "是否是关键节点。ChapterSplitter 必须覆盖所有 keyNode。",
+            "default": false
+          },
+          "tensionLevel": {
+            "type": "integer",
+            "description": "本节点的张力等级 1-5",
+            "minimum": 1,
+            "maximum": 5
+          }
+        }
+      },
+      "minItems": 3
+    },
+    "ending": {
+      "type": "object",
+      "description": "明确的结局快照。Director 在终审时会比对结局可达性。",
+      "additionalProperties": false,
+      "required": ["nodeId", "summary"],
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "description": "对应 nodes 中 kind=ending 的节点 ID",
+          "pattern": "^node-[a-zA-Z0-9_-]{1,64}$"
+        },
+        "summary": {
+          "type": "string",
+          "description": "结局描述（中文）",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["happy", "bittersweet", "tragic", "open", "neutral", "twist"]
+        },
+        "characterEndStates": {
+          "type": "array",
+          "description": "结局时每个主要角色的状态快照（用于结局倒推）",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["characterId", "endState"],
+            "properties": {
+              "characterId": { "type": "string", "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$" },
+              "endState": {
+                "type": "string",
+                "description": "该角色在结局的状态描述（中文）",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "wealthLevel": { "type": "number", "minimum": 0, "maximum": 100 },
+              "primaryGoalStatus": {
+                "type": "string",
+                "enum": ["achieved", "abandoned", "transformed", "failed"]
+              }
+            }
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "subplots": {
+      "type": "array",
+      "description": "副线列表（可选）。长篇创作必填：每条副线包含 throughline、起止节点、参与角色与预期推进节奏，供 S-SUBPLOT-INTERLEAVING-01 与 longform-continuity-auditor 校验。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "summary", "nodeIds"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^sub-[a-zA-Z0-9_-]{1,64}$" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "summary": { "type": "string", "minLength": 1, "maxLength": 1024 },
+          "throughline": {
+            "type": "string",
+            "description": "副线的贯穿主旨（中文，1-2 句）",
+            "maxLength": 512
+          },
+          "involvedCharacters": {
+            "type": "array",
+            "description": "副线主要参与角色 ID 列表",
+            "items": { "type": "string", "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$" },
+            "maxItems": 16
+          },
+          "expectedStartNodeId": {
+            "type": "string",
+            "description": "预期开启节点 ID（对应 nodes 中的某个 node）",
+            "pattern": "^node-[a-zA-Z0-9_-]{1,64}$"
+          },
+          "expectedResolutionNodeId": {
+            "type": "string",
+            "description": "预期解决节点 ID",
+            "pattern": "^node-[a-zA-Z0-9_-]{1,64}$"
+          },
+          "expectedChapterSpan": {
+            "type": "array",
+            "description": "预期跨章范围 [startChapterIndex, endChapterIndex]，用于副线节奏校验",
+            "items": { "type": "integer", "minimum": 1, "maximum": 999 },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "priority": {
+            "type": "string",
+            "description": "副线优先级，影响推进节奏要求与软规则严重级。",
+            "enum": ["A", "B", "C"]
+          },
+          "nodeIds": {
+            "type": "array",
+            "description": "副线涉及的所有节点 ID（含起止与中间节点）",
+            "items": { "type": "string", "pattern": "^node-[a-zA-Z0-9_-]{1,64}$" }
+          }
+        }
+      },
+      "maxItems": 16
+    },
+    "acceptableOpenHooks": {
+      "type": "array",
+      "description": "故事结束时可保留不关闭的开放伏笔列表。S-CHEKHOV-01 终审时仅允许列在此处的 openHook 不被关闭。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["hookId", "reason"],
+        "properties": {
+          "hookId": { "type": "string", "pattern": "^hook-[a-zA-Z0-9_-]{1,64}$" },
+          "reason": { "type": "string", "minLength": 1, "maxLength": 512 }
+        }
+      },
+      "maxItems": 8
+    },
+    "tensionCurve": {
+      "type": "array",
+      "description": "预期张力曲线，按节点顺序给出张力等级 1-5",
+      "items": { "type": "integer", "minimum": 1, "maximum": 5 },
+      "maxItems": 64
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 4096
+    }
+  }
+}

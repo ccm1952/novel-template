@@ -1,0 +1,36 @@
+{
+  "id": "ext.character.speech-habits",
+  "name": "角色语言习惯模块",
+  "kind": "agent_module",
+  "version": "0.1.0",
+  "specVersion": ">=0.1.0 <1.0.0",
+  "description": "为角色填充用词层级、口头禅、修辞偏好、对白风格，写入 Character.modules.speech。",
+  "tags": ["character", "speech"],
+  "extends": {
+    "agent": "character-designer"
+  },
+  "provides": {
+    "hook": "speech",
+    "schemaPatch": "schema-ext.json",
+    "fields": [
+      "modules.speech.registerLevel",
+      "modules.speech.dialect",
+      "modules.speech.catchphrases",
+      "modules.speech.preferredWords",
+      "modules.speech.avoidWords",
+      "modules.speech.rhetoric",
+      "modules.speech.dialogueLength"
+    ]
+  },
+  "dependsOn": [
+    { "id": "ext.character.base", "version": "^0.1.0" }
+  ],
+  "requires": {
+    "reads": ["Character.core", "Character.modules.background", "Character.modules.personality"],
+    "llmTiers": ["small"]
+  },
+  "priority": 50,
+  "enabled": true,
+  "scope": "global",
+  "onFailure": "skip"
+}

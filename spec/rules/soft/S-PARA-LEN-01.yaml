@@ -1,0 +1,25 @@
+id: S-PARA-LEN-01
+name: 段落长度分布在容差区间
+kind: soft
+severity: should
+category: style
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [SceneDraft]
+condition: |
+  场景正文按空行切分为段落后，段落长度（字数）的统计量应满足：
+    - 平均段长 落在 StyleProfile.syntax.paragraphLength.preferredAvg ± tolerance 区间；
+    - 最长段长 / 平均段长 比 ≤ StyleProfile.syntax.paragraphLength.maxRatio（默认 3.0）；
+    - 单段超过 StyleProfile.syntax.paragraphLength.hardMax 的次数 ≤ 1。
+  当 StyleProfile.narrativeVoice.rhythm = staccato（短促）时，maxRatio 自动收紧为 2.0。
+detection:
+  strategy: deterministic
+  via: score_text_style
+message: |
+  段落长度分布偏离 StyleProfile 期望：平均段长 / 长尾段落比例超阈值。
+suggestion: |
+  - 把过长段拆成 2-3 段，按情绪或动作切；
+  - 若全文段落过短缺乏密度，把若干短段合并为带细节的描述段。
+references:
+  - schemas/StyleProfile.schema.json
+  - spec/skills/score_text_style/SKILL.md

@@ -1,0 +1,34 @@
+{
+  "id": "ext.character.appearance",
+  "name": "角色外貌模块",
+  "kind": "agent_module",
+  "version": "0.1.0",
+  "specVersion": ">=0.1.0 <1.0.0",
+  "description": "为角色填充外貌、体态、气质、着装、招牌细节，写入 Character.modules.appearance。",
+  "tags": ["character", "appearance"],
+  "extends": {
+    "agent": "character-designer"
+  },
+  "provides": {
+    "hook": "appearance",
+    "schemaPatch": "schema-ext.json",
+    "fields": [
+      "modules.appearance.face",
+      "modules.appearance.body",
+      "modules.appearance.aura",
+      "modules.appearance.dressing",
+      "modules.appearance.signature"
+    ]
+  },
+  "dependsOn": [
+    { "id": "ext.character.base", "version": "^0.1.0" }
+  ],
+  "requires": {
+    "reads": ["Character.core", "Character.modules.background"],
+    "llmTiers": ["small"]
+  },
+  "priority": 50,
+  "enabled": true,
+  "scope": "global",
+  "onFailure": "skip"
+}

@@ -1,0 +1,26 @@
+id: S-METAPHOR-01
+name: 比喻 / 修辞密度区间
+kind: soft
+severity: should
+category: style
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [SceneDraft]
+condition: |
+  按 StyleProfile.rhetoric.metaphorDensity（0-1）取期望区间：
+    - target = metaphorDensity；
+    - 容差 = ±0.15。
+  统计场景中显性比喻 / 拟人 / 通感 / 借代等修辞的密度（每千字出现次数除以 5，归一化到 0-1）。
+  超出 [target-tolerance, target+tolerance] 区间时触发本规则。
+  metaphorDensity = 0 表示明令禁止比喻（如冷峻克制风格）；此时任何显性比喻都升级为 must。
+detection:
+  strategy: deterministic
+  via: score_text_style
+message: |
+  比喻密度偏离 StyleProfile.rhetoric.metaphorDensity 期望区间。
+suggestion: |
+  - 密度过高：把若干比喻改为直陈或动作描写；
+  - 密度过低：在情感转折处补 1-2 个克制的比喻（限于 StyleProfile 允许的范围）。
+references:
+  - schemas/StyleProfile.schema.json
+  - spec/skills/score_text_style/SKILL.md

@@ -1,0 +1,38 @@
+{
+  "id": "00000000-0000-4000-8000-000000000002",
+  "projectId": "short-story-001",
+  "kind": "scene_confirmed",
+  "createdAt": "2026-05-13T19:55:00Z",
+  "storyTime": "2024-05-15T17:30:00",
+  "realIndex": 2,
+  "sourceRefs": {
+    "chapterId": "ch-ep01",
+    "sceneId": "scene-ep01-01",
+    "draftVersion": 1
+  },
+  "participants": [
+    "ch-001"
+  ],
+  "location": "loc-classroom-001",
+  "fullTextRef": "manuscript/ch-ep01.md#scene-ep01-01",
+  "consequences": [
+    {
+      "op": "merge",
+      "path": "characters/ch-001/core/emotionalState",
+      "value": {
+        "mood": "平静",
+        "stress": 0.5
+      },
+      "note": "独自待在教室的安全感"
+    }
+  ],
+  "informationPropagation": {
+    "immediatelyKnownBy": [
+      "ch-001"
+    ],
+    "secret": false
+  },
+  "tags": [
+    "chapter:ch-ep01"
+  ]
+}

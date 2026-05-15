@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/Character.schema.json",
+  "title": "角色（Character）",
+  "description": "一名小说人物的完整档案。本 schema 把字段分为两层：core 是框架保证的核心字段；modules 是扩展挂载的命名空间。每个 character_module 类型扩展只能写入自己声明的 modules.<hook>.<subNamespace> 子树。",
+  "type": "object",
+  "required": ["id", "projectId", "name", "core", "createdAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "角色 ID，以 ch- 开头",
+      "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$"
+    },
+    "projectId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+    },
+    "name": {
+      "type": "string",
+      "description": "角色姓名（中文）",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "aliases": {
+      "type": "array",
+      "description": "别名 / 绰号 / 字号",
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+      "maxItems": 8
+    },
+    "core": {
+      "type": "object",
+      "description": "核心字段，由 character-base 模块负责生成",
+      "additionalProperties": false,
+      "required": ["roleInStory"],
+      "properties": {
+        "roleInStory": {
+          "type": "string",
+          "description": "在故事中的功能定位",
+          "enum": ["protagonist", "deuteragonist", "antagonist", "foil", "mentor", "supporter", "minor", "narrator"]
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["female", "male", "non_binary", "unspecified"]
+        },
+        "age": {
+          "type": "object",
+          "description": "年龄信息。可填精确数值或区间。",
+          "additionalProperties": false,
+          "properties": {
+            "value": { "type": "integer", "minimum": 0, "maximum": 200 },
+            "range": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 0, "maximum": 200 },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "stage": {
+              "type": "string",
+              "description": "人生阶段（中文）",
+              "enum": ["child", "teen", "young_adult", "adult", "middle_aged", "elder"]
+            }
+          }
+        },
+        "occupation": {
+          "type": "string",
+          "description": "职业 / 学生身份",
+          "maxLength": 64
+        },
+        "shortDescription": {
+          "type": "string",
+          "description": "一句话标签式描述（中文）",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "values": {
+          "type": "array",
+          "description": "核心价值观（中文标签）",
+          "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+          "maxItems": 8
+        },
+        "goals": {
+          "type": "array",
+          "description": "角色的核心目标列表，遵循 Goal.schema.json",
+          "items": { "$ref": "Goal.schema.json" },
+          "maxItems": 16
+        },
+        "wealthLevel": {
+          "type": "number",
+          "description": "物质水平，0-100。会随事件演化，影响举止描述。",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "socialStatus": {
+          "type": "number",
+          "description": "社会地位 / 影响力，0-100",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "emotionalState": {
+          "type": "object",
+          "description": "当前情绪状态（会随事件变化）",
+          "additionalProperties": false,
+          "properties": {
+            "mood": {
+              "type": "string",
+              "description": "主要情绪标签（中文）",
+              "maxLength": 32
+            },
+            "stress": { "type": "number", "minimum": 0, "maximum": 1 },
+            "energy": { "type": "number", "minimum": 0, "maximum": 1 },
+            "note": { "type": "string", "maxLength": 256 }
+          }
+        },
+        "status": {
+          "type": "string",
+          "description": "角色生存 / 在场状态。默认 alive；变更需通过 character_exit / character_introduced 事件。dead 状态受 R-DEATH-PERMANENCE-01 约束。",
+          "enum": ["alive", "dead", "missing", "retired", "incapacitated"],
+          "default": "alive"
+        }
+      }
+    },
+    "modules": {
+      "type": "object",
+      "description": "扩展挂载命名空间。每个 character_module 类型扩展通过 schema_patch 在此声明自己的子结构。运行时按已启用扩展动态拼合 schema 后做严格校验。",
+      "additionalProperties": true,
+      "properties": {
+        "background": {
+          "type": "object",
+          "description": "由 character-background 类扩展写入。结构由具体扩展定义。",
+          "additionalProperties": true
+        },
+        "personality": {
+          "type": "object",
+          "description": "由 character-personality 类扩展写入。支持多个并列子命名空间，如 bigfive、mbti。",
+          "additionalProperties": true,
+          "properties": {
+            "bigfive": { "type": "object", "additionalProperties": true },
+            "mbti": { "type": "object", "additionalProperties": true }
+          }
+        },
+        "appearance": {
+          "type": "object",
+          "description": "由 character-appearance 扩展写入",
+          "additionalProperties": true
+        },
+        "speech": {
+          "type": "object",
+          "description": "由 character-speech-habits 扩展写入",
+          "additionalProperties": true
+        },
+        "arc": {
+          "type": "object",
+          "description": "由 character-arc 扩展写入：成长弧线 / 起止状态 / 转折点",
+          "additionalProperties": true
+        },
+        "trajectory": {
+          "type": "object",
+          "description": "由 character-trajectory 扩展写入：可能的多条发展方向",
+          "additionalProperties": true
+        }
+      }
+    },
+    "memoryRefs": {
+      "type": "array",
+      "description": "对 Event 的引用。角色在做决策时，Character Voicer 可基于这些引用提取主观记忆。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["eventId", "subjectiveInterpretation"],
+        "properties": {
+          "eventId": { "type": "string", "minLength": 1 },
+          "storyTime": { "type": "string", "maxLength": 64 },
+          "subjectiveInterpretation": {
+            "type": "string",
+            "description": "角色对该事件的主观解读（与客观摘要可能不同）",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "salience": {
+            "type": "number",
+            "description": "重要性，0-1。决定该记忆被回想起的概率。",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "emotionalCharge": {
+            "type": "number",
+            "description": "情感色彩，-1（极负）到 1（极正）",
+            "minimum": -1,
+            "maximum": 1
+          }
+        }
+      },
+      "maxItems": 256
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+      "maxItems": 16
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 4096
+    }
+  }
+}

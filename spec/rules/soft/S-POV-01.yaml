@@ -1,0 +1,21 @@
+id: S-POV-01
+name: 视角切换有明显分隔
+kind: soft
+severity: should
+category: style
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [SceneDraft]
+condition: |
+  当 StyleProfile.pov = third_limited 或 first 时，单个场景内不应出现两个角色的内心视角混用。
+  若 pov = mixed，则允许切换，但切换处必须有明显分隔（空行 / 分隔符 / 章节副标题）。
+  允许通过 Project rules.override 调整严重级或 disable。
+detection:
+  strategy: llm
+  via: score_text_style
+message: |
+  发现视角不稳定切换；可能影响读者代入感。
+suggestion: |
+  统一为同一视角，或在切换处补充明显分隔；避免在一段中混入两个角色的内心独白。
+references:
+  - schemas/StyleProfile.schema.json

@@ -1,0 +1,94 @@
+{
+  "id": "short-story-001",
+  "title": "教室最后一排",
+  "subtitle": "高三末梢的三个黄昏",
+  "language": "zh-CN",
+  "genre": "校园群像",
+  "targetWords": 7000,
+  "lengthCategory": "short",
+  "synopsis": "高三毕业前的三个周间黄昏，林晓、陈舟、苏倩在教室最后一排发生的零碎瞬间。",
+  "createdAt": "2026-05-10T10:00:00Z",
+  "updatedAt": "2026-05-15T18:00:00Z",
+  "specVersion": "0.1.0",
+  "templateRoot": "../../",
+  "enabledExtensions": [
+    "ext.character.base@^0.1.0",
+    "ext.character.background.standard@^0.1.0",
+    "ext.character.personality.bigfive@^0.1.0",
+    "ext.character.personality.mbti@^0.1.0",
+    "ext.character.appearance@^0.1.0",
+    "ext.character.speech-habits@^0.1.0",
+    "ext.character.arc.three-stage@^0.1.0",
+    "ext.character.trajectory.branches@^0.1.0",
+    "ext.style.campus-fresh@^0.1.0"
+  ],
+  "rules": {
+    "disable": [],
+    "override": {}
+  },
+  "hitl": {
+    "enabled": true,
+    "granularity": "chapter",
+    "maxDiscussionRounds": 6,
+    "autoAcceptIfNoIssue": false
+  },
+  "trace": {
+    "enabled": false,
+    "redactPrompts": false
+  },
+  "runtime": {
+    "maxConcurrentLlmCalls": 3,
+    "maxStageRetries": 2,
+    "maxRevisionRounds": 3,
+    "aiValidationCriticalThreshold": 0,
+    "aiValidationScoreThreshold": 0.75,
+    "qaScoreThreshold": 0.8,
+    "strictExtensions": true,
+    "tokenBudget": 500000
+  },
+  "llm": {
+    "tiers": {
+      "small": {
+        "purpose": [
+          "voicer",
+          "snapshot",
+          "pace-check",
+          "style-auditor",
+          "reviewer-liaison",
+          "continuity-checker",
+          "style-retrieval"
+        ]
+      },
+      "medium": {
+        "purpose": [
+          "intake",
+          "world-builder",
+          "character-designer",
+          "chapter-splitter",
+          "beat-planner",
+          "scene-writer",
+          "reviser",
+          "extract_brief",
+          "summarizer"
+        ]
+      },
+      "large": {
+        "purpose": [
+          "plot-architect",
+          "director"
+        ]
+      }
+    }
+  },
+  "style": "ext.style.campus-fresh",
+  "author": {
+    "id": "demo",
+    "name": "示例作者"
+  },
+  "tags": [
+    "示例",
+    "校园",
+    "短篇"
+  ],
+  "notes": "这是 novel-template 仓库自带的参考示例，正文为骨架级填充，仅用于演示目录结构与跨文件联动。"
+}

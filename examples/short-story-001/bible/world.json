@@ -1,0 +1,84 @@
+{
+  "id": "world-classroom-back-row",
+  "projectId": "short-story-001",
+  "createdAt": "2026-05-10T10:30:00Z",
+  "updatedAt": "2026-05-12T14:00:00Z",
+  "name": "县城高中・高三（七）班",
+  "summary": "故事发生在 2024 年春末的县城一所普通高中，高三（七）班的教室最后一排。临近高考，教学楼里弥漫着压抑而细碎的紧张感——粉笔灰、风扇声、值日表、贴满旧海报的后墙。叙述聚焦在两位互相不太说话的同学之间，那种存在却不言明的距离。",
+  "timeFrame": {
+    "era": "当代中国",
+    "startStoryTime": "2024-05-15T17:00:00",
+    "endStoryTime": "2024-06-06T17:00:00",
+    "calendarNotes": "使用公历，时间精度到分钟。"
+  },
+  "places": [
+    {
+      "id": "loc-school-001",
+      "name": "县一中",
+      "kind": "school",
+      "description": "1992 年建校的普通县级中学；六栋教学楼、操场、食堂、宿舍。",
+      "atmosphere": "略显陈旧但被认真打扫；走廊永远闻得到拖把水的味道。",
+      "tags": ["县城", "公立"]
+    },
+    {
+      "id": "loc-classroom-001",
+      "name": "高三（七）班 教室",
+      "kind": "classroom",
+      "description": "位于教学楼五层最东侧的教室，窗外正对着操场。最后一排共三个座位。",
+      "atmosphere": "黄昏时光线斜照进来，把课桌上一摞摞的卷子镀成淡金色；下课时风扇吱呀作响。",
+      "parentLocationId": "loc-school-001",
+      "tags": ["主场景", "最后一排"]
+    },
+    {
+      "id": "loc-corridor-001",
+      "name": "教学楼五层 走廊",
+      "kind": "outdoor",
+      "description": "教室外的走廊，水磨石地面，铁栏杆，可以望见整个操场。",
+      "atmosphere": "傍晚时风穿堂而过，远处广播体操音乐淡入淡出。",
+      "parentLocationId": "loc-school-001",
+      "tags": ["走廊", "过渡场景"]
+    },
+    {
+      "id": "loc-gate-001",
+      "name": "县一中 校门口",
+      "kind": "outdoor",
+      "description": "校门两侧是修车摊与文具店；放学时人流向北。",
+      "atmosphere": "黄昏时摊贩的灯泡一盏盏亮起来。",
+      "parentLocationId": "loc-school-001",
+      "tags": ["校门"]
+    }
+  ],
+  "socialContext": {
+    "summary": "2024 年的中国县城高中三年级，距离高考不足一个月。学校实行严格的早晚自习制度，周三 / 周五下午有体育自由时间。学生之间存在不显眼但稳定的小圈子。",
+    "institutions": [
+      {
+        "name": "县一中教务处",
+        "kind": "school_office",
+        "description": "负责排课、值日表与高考相关事宜的主要部门。"
+      }
+    ],
+    "norms": [
+      "学生晚自习到 21:30 结束。",
+      "教室后墙张贴值日表，按周轮换。",
+      "高三班级允许放学后留校自习。"
+    ]
+  },
+  "specialRules": [],
+  "glossary": [
+    {
+      "term": "最后一排",
+      "definition": "高三（七）班教室倒数第一排三个座位。两侧为林晓与陈舟，中间常年空位。",
+      "aliases": ["后排", "末排"]
+    },
+    {
+      "term": "值日表",
+      "definition": "学生轮流打扫教室的排表，按周更新，每周一上午由班长贴在教室后墙。"
+    }
+  ],
+  "motifs": ["铃声", "黄昏的光", "走廊", "黑板"],
+  "tabu": [
+    "禁止涉及未成年人不当亲密关系",
+    "禁止任何形式的校园暴力详细描写"
+  ],
+  "notes": "本世界没有任何超自然 / 虚构科技；专注于日常的现实场景。"
+}

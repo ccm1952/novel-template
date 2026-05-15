@@ -1,0 +1,40 @@
+id: S-OPENING-VARIETY-01
+name: 场景 / 章节开篇多样性
+kind: soft
+severity: should
+category: structure
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [SceneDraft, Chapter]
+condition: |
+  把每个场景 / 章节的「开篇模式」归为以下 7 类之一：
+    - WEATHER（天气 / 季节描写）；
+    - ENVIRONMENT（地点 / 物件 / 静物特写）；
+    - ACTION（角色直接动作）；
+    - DIALOGUE（对白）；
+    - INTERNAL（内心独白）；
+    - TIME_MARKER（时间 / 日期标注）；
+    - OBJECT_CLOSEUP（物体特写 / 道具登场）。
+
+  约束：
+    - 短篇（lengthCategory ∈ {flash, short}）：连续 2 个场景使用同一类型开篇 → should；连续 3 个 → must；
+    - 中长篇（novella / novel）：连续 3 章使用同一章节开篇类型 → should；连续 4 章 → must；
+    - 全篇任意单一开篇类型占比 > 0.6 → should。
+
+  允许例外：风格档案 StyleProfile.structure.openingPreference 指定了主导开篇类型时（如「冷峻派偏好 ENVIRONMENT」），主导类型阈值上调 0.2。
+detection:
+  strategy: llm
+  via: detect_opening_variety
+  fallbacks:
+    - via: style-auditor
+message: |
+  场景 / 章节开篇模式过于单调：连续多个使用相同开篇类型，或某类型占比过高。
+suggestion: |
+  - 把若干场景的开篇改为不同类型；
+  - 强张力场景试试 ACTION 或 DIALOGUE 开篇；
+  - 转折场景试试 OBJECT_CLOSEUP 或 INTERNAL 开篇制造停顿感。
+references:
+  - schemas/SceneDraft.schema.json
+  - schemas/Chapter.schema.json
+  - schemas/StyleProfile.schema.json
+  - spec/skills/detect_opening_variety/SKILL.md

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/extensions/character-speech-habits/schema-ext.json",
+  "title": "Character.modules.speech 字段扩展",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["registerLevel"],
+  "properties": {
+    "registerLevel": {
+      "type": "string",
+      "enum": ["low", "neutral", "high", "academic"],
+      "description": "用词层级"
+    },
+    "dialect": {
+      "type": "string",
+      "description": "方言 / 口音 / 地域语感（可空）",
+      "maxLength": 64
+    },
+    "catchphrases": {
+      "type": "array",
+      "description": "口头禅（1-3 项）",
+      "items": { "type": "string", "maxLength": 32 },
+      "maxItems": 4
+    },
+    "preferredWords": {
+      "type": "array",
+      "description": "偏好词汇 / 表达",
+      "items": { "type": "string", "maxLength": 32 },
+      "maxItems": 32
+    },
+    "avoidWords": {
+      "type": "array",
+      "description": "尽量避免的词 / 表达",
+      "items": { "type": "string", "maxLength": 32 },
+      "maxItems": 32
+    },
+    "rhetoric": {
+      "type": "array",
+      "description": "修辞偏好（中文标签）",
+      "items": { "type": "string", "maxLength": 32 },
+      "maxItems": 12
+    },
+    "dialogueLength": {
+      "type": "string",
+      "enum": ["short", "medium", "long", "mixed"],
+      "description": "对白长度偏好"
+    },
+    "humorStyle": {
+      "type": "string",
+      "enum": ["none", "dry", "self_deprecating", "witty", "sarcastic", "warm", "absurd"]
+    },
+    "notes": { "type": "string", "maxLength": 512 }
+  }
+}

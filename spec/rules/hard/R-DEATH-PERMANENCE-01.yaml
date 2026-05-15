@@ -1,0 +1,35 @@
+id: R-DEATH-PERMANENCE-01
+name: 角色死亡不可逆
+kind: hard
+severity: critical
+category: continuity
+appliesTo:
+  stages: [drafting, ai-validation, qa]
+  artifactTypes: [SceneDraft, Event, Beat]
+condition: |
+  Character.core.status 一旦通过 character_exit 事件设置为 `dead`，后续场景与事件中：
+
+  - 该角色不得作为「在场角色」出现（Beat.participantIds / SceneDraft.frontmatter 中不允许）；
+  - 该角色不得发出新的台词 / 行动；
+  - 该角色不得作为 `target` 出现在新的 relationship_label_change / goal_status_change 等事件中；
+  - 唯一允许的引用方式：在他人记忆 / 回忆 / 物品遗留 / 历史叙述中被提及（属于"被讨论"而非"在场"）；
+  - 不允许通过 bible_revision 把已 dead 的角色改回 alive（除非 WorldSetting.specialRules 允许复活，且通过显式 revival_event 重新登记）。
+
+  `missing` 状态：允许后续以「消息」「侧面信息」回到剧情，但需有 character_introduced 重新登记到 alive 才能再次在场；
+  `retired` / `incapacitated`：受较弱约束，仅做 should 级提醒。
+detection:
+  strategy: rule
+  via: check_identity_invariants
+  fallbacks:
+    - via: continuity-checker
+    - via: longform-continuity-auditor
+message: |
+  发现已 dead 的角色在新场景 / 新事件中仍作为在场角色或发出行动。
+suggestion: |
+  方案 A：把该角色从 participantIds 中移除，改为「被回忆 / 被提及」形式；
+  方案 B：若需复活，先在 WorldSetting.specialRules 中显式允许，再通过 character_introduced 事件重新登记。
+references:
+  - schemas/Character.schema.json
+  - schemas/Event.schema.json
+  - schemas/Beat.schema.json
+  - skills/check_identity_invariants

@@ -1,0 +1,57 @@
+[
+  {
+    "id": "beat-ep02-01",
+    "projectId": "short-story-001",
+    "chapterId": "ch-ep02",
+    "index": 1,
+    "title": "雨与伞",
+    "purpose": "完成 turning point tp-002-umbrella；让陈舟的「在意」以一个不解释的动作呈现；让林晓只是被动接受。",
+    "storyTime": "2024-05-17T17:00:00",
+    "duration": "约 20 分钟",
+    "location": "loc-classroom-001",
+    "participantIds": ["ch-001", "ch-002"],
+    "pov": "ch-001",
+    "outlineNodeIds": ["node-003-rain"],
+    "conflictHooks": [
+      { "description": "陈舟主动借伞 vs 林晓不知道该不该接。", "betweenCharacterIds": ["ch-001", "ch-002"], "intensity": 3 },
+      { "description": "克制 vs 想问点什么。", "betweenCharacterIds": ["ch-001"], "intensity": 2 }
+    ],
+    "expectedStateDeltas": [
+      { "description": "林晓拿走伞；陈舟暂时无伞。", "kind": "possession" },
+      { "description": "rel-001-002.trust 上升至 0.35-0.4 区间。", "kind": "relationship" }
+    ],
+    "moodTarget": "雨声里克制的关心",
+    "tensionLevel": 3,
+    "expectedWords": 1200,
+    "openingHook": "雨是突然来的。",
+    "closingHook": "她接过伞的时候，他已经回身去翻自己的卷子。",
+    "foreshadows": ["陈舟那天晚上没有伞"]
+  },
+  {
+    "id": "beat-ep02-02",
+    "projectId": "short-story-001",
+    "chapterId": "ch-ep02",
+    "index": 2,
+    "title": "周一早自习前",
+    "purpose": "完成 turning point tp-001-rain；让林晓得知真相，但不让她说出来。",
+    "storyTime": "2024-05-20T07:30:00",
+    "duration": "约 10 分钟",
+    "location": "loc-classroom-001",
+    "participantIds": ["ch-001", "ch-002"],
+    "pov": "ch-001",
+    "outlineNodeIds": ["node-004-notice"],
+    "conflictHooks": [
+      { "description": "想道谢但又不敢「显得对此事在意」。", "betweenCharacterIds": ["ch-001"], "intensity": 3 }
+    ],
+    "expectedStateDeltas": [
+      { "description": "林晓内部对陈舟的看法升级；goal-001-memory 优先级上升。", "targetCharacterId": "ch-001", "kind": "goal" },
+      { "description": "rel-001-002.trust 升至 0.45。", "kind": "relationship" }
+    ],
+    "moodTarget": "晨光与未说出口的领悟",
+    "tensionLevel": 3,
+    "expectedWords": 1300,
+    "openingHook": "她比往常早到了十分钟。",
+    "closingHook": "她把伞放回他的桌洞下面。整个早自习他没有抬头。",
+    "callbacks": ["陈舟「会帮忙」的形象", "陈舟那天晚上没有伞"]
+  }
+]

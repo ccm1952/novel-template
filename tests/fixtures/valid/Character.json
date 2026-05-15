@@ -1,0 +1,298 @@
+{
+  "id": "ch-001",
+  "projectId": "short-story-001",
+  "name": "林晓",
+  "aliases": [
+    "晓晓"
+  ],
+  "core": {
+    "roleInStory": "protagonist",
+    "gender": "female",
+    "age": {
+      "value": 18,
+      "stage": "teen"
+    },
+    "occupation": "高三学生",
+    "shortDescription": "习惯观察别人、有写日记习惯的女生；不喜欢主动靠近人但会偷偷记住很多细节。",
+    "values": [
+      "真诚",
+      "独立",
+      "记录"
+    ],
+    "goals": [
+      {
+        "id": "goal-001-college",
+        "description": "考上一所外地的大学，离开县城。",
+        "type": "self",
+        "subType": "自我实现",
+        "priority": 0.8,
+        "status": "active",
+        "originStoryTime": "2023-09",
+        "drivers": [
+          "想见见更大的世界",
+          "母亲也在外地工作多年"
+        ],
+        "obstacles": [
+          "数学不稳定",
+          "家庭对学费的隐性压力"
+        ]
+      },
+      {
+        "id": "goal-001-memory",
+        "description": "把高三的最后一段日子认真记下来。",
+        "type": "ideological",
+        "subType": "纪念",
+        "priority": 0.5,
+        "status": "active",
+        "originStoryTime": "2024-05-01"
+      }
+    ],
+    "wealthLevel": 35,
+    "socialStatus": 40,
+    "emotionalState": {
+      "mood": "克制的期待",
+      "stress": 0.55,
+      "energy": 0.6,
+      "note": "临近高考，但比身边大多数同学略平静一些。"
+    }
+  },
+  "modules": {
+    "background": {
+      "birthplace": "本县",
+      "family": {
+        "structure": "nuclear",
+        "father": "县医院的内科医生，话不多。",
+        "mother": "省会一家公司的财务，每月回县城一次。",
+        "atmosphere": "克制但不冷淡"
+      },
+      "education": [
+        {
+          "stage": "junior_high",
+          "school": "县三中",
+          "achievements": "中考成绩中上"
+        },
+        {
+          "stage": "senior_high",
+          "school": "县一中",
+          "achievements": "文科年级前 30%"
+        }
+      ],
+      "formativeEvents": [
+        {
+          "summary": "高一春天看母亲回家时拖着行李箱，从那以后开始想「自己也走出去」。",
+          "ageOrYear": "15",
+          "kind": "family",
+          "impactSummary": "形成了「离开」作为隐性目标。"
+        },
+        {
+          "summary": "高二开始坚持写日记，一周两到三篇。",
+          "ageOrYear": "16",
+          "kind": "discovery",
+          "impactSummary": "习惯把感受外化成文字。"
+        }
+      ],
+      "formativeRelations": [
+        {
+          "role": "母亲",
+          "description": "见面少但每次电话都会问她最近写了什么。",
+          "currentStatus": "稳定"
+        }
+      ],
+      "economicHistory": [
+        {
+          "period": "童年",
+          "level": 30
+        },
+        {
+          "period": "高中",
+          "level": 35
+        }
+      ]
+    },
+    "personality": {
+      "bigfive": {
+        "openness": 0.75,
+        "conscientiousness": 0.62,
+        "extraversion": 0.32,
+        "agreeableness": 0.7,
+        "neuroticism": 0.48,
+        "localTraits": {
+          "内敛-张扬": -0.4,
+          "理想-务实": -0.2
+        },
+        "dominantTraits": [
+          "敏感",
+          "克制",
+          "细腻",
+          "观察型"
+        ]
+      },
+      "mbti": {
+        "type": "INFP",
+        "cognitiveFunctions": [
+          "Fi",
+          "Ne",
+          "Si",
+          "Te"
+        ],
+        "tendencies": [
+          "内省",
+          "理想主义",
+          "对细节敏感",
+          "对冲突回避"
+        ],
+        "notes": "在不熟的人面前安静，在熟悉的人面前偶尔会突然冒出长篇评论。"
+      }
+    },
+    "appearance": {
+      "face": {
+        "eyes": "细长，单眼皮",
+        "skin": "偏白",
+        "expressionDefault": "微微抿嘴的平静"
+      },
+      "body": {
+        "heightCm": 162,
+        "build": "slim",
+        "posture": "站立时习惯把重心略偏左"
+      },
+      "aura": [
+        "安静",
+        "略带距离感"
+      ],
+      "dressing": {
+        "style": "校服为主；周末偏好米色 / 浅灰",
+        "preferredColors": [
+          "米",
+          "浅灰",
+          "藏青"
+        ]
+      },
+      "signature": [
+        "总把课本最右上角折一个小三角",
+        "听课时偶尔用笔尖在指节上轻敲"
+      ]
+    },
+    "speech": {
+      "registerLevel": "neutral",
+      "dialect": "略带本地口音的普通话",
+      "catchphrases": [
+        "嗯",
+        "好像是吧"
+      ],
+      "preferredWords": [
+        "也许",
+        "好像",
+        "其实",
+        "倒是"
+      ],
+      "avoidWords": [
+        "绝对",
+        "肯定",
+        "炸裂"
+      ],
+      "rhetoric": [
+        "短句",
+        "留白",
+        "用动作代替形容"
+      ],
+      "dialogueLength": "short",
+      "humorStyle": "dry"
+    },
+    "arc": {
+      "theme": "把「想离开」变成「愿意被记住」",
+      "shape": "positive",
+      "fromState": {
+        "summary": "一个安静、向内、把目光放在远处的女生。",
+        "dominantTraits": [
+          "内敛",
+          "观察"
+        ],
+        "primaryGoalRef": "goal-001-college",
+        "wealthLevel": 35,
+        "emotionalState": "克制的期待"
+      },
+      "toState": {
+        "summary": "依然安静，但开始愿意把身边的人记下来，而不是只盯着「出去」。",
+        "dominantTraits": [
+          "内敛",
+          "细腻",
+          "感念"
+        ],
+        "primaryGoalRef": "goal-001-memory",
+        "wealthLevel": 35,
+        "emotionalState": "感念"
+      },
+      "turningPoints": [
+        {
+          "id": "tp-001-rain",
+          "summary": "雨天被借了伞之后，第二天意识到借伞的人走了更远的路。",
+          "storyTime": "2024-05-18",
+          "drivenBy": "relationship_change",
+          "expectedEffect": {
+            "trait": {
+              "感念": 0.2
+            }
+          },
+          "tensionLevel": 3
+        },
+        {
+          "id": "tp-001-blackboard",
+          "summary": "高考前一天看到黑板上留下的特解，决定把那一幕拍下来。",
+          "storyTime": "2024-06-06",
+          "drivenBy": "internal_decision",
+          "expectedEffect": {
+            "goal": "goal-001-memory 升至主导"
+          },
+          "tensionLevel": 4
+        }
+      ]
+    },
+    "trajectory": {
+      "mainLine": {
+        "summary": "经历三个零碎的黄昏，从只想离开变成愿意把身边的人记下来。",
+        "milestones": [
+          {
+            "id": "ml-001-01",
+            "storyTime": "2024-05-15",
+            "summary": "值日相遇"
+          },
+          {
+            "id": "ml-001-02",
+            "storyTime": "2024-05-18",
+            "summary": "借伞"
+          },
+          {
+            "id": "ml-001-03",
+            "storyTime": "2024-06-06",
+            "summary": "黑板上的特解"
+          }
+        ]
+      },
+      "branches": [
+        {
+          "id": "br-001-cooler",
+          "label": "更冷的分支",
+          "summary": "如果借伞那天没下雨，林晓不会改变看法，结局会是平淡告别。",
+          "divergencePoint": {
+            "kind": "arc_turning_point",
+            "ref": "tp-001-rain"
+          },
+          "endStateSketch": "高考后林晓搬到外地，没有把陈舟当作任何「特殊」的人记起。",
+          "probability": 0.3,
+          "triggers": [
+            "雨没有下",
+            "陈舟没有借伞"
+          ]
+        }
+      ]
+    }
+  },
+  "memoryRefs": [],
+  "createdAt": "2026-05-10T11:00:00Z",
+  "updatedAt": "2026-05-13T09:00:00Z",
+  "tags": [
+    "主角",
+    "INFP",
+    "观察型"
+  ]
+}

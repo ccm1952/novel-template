@@ -1,0 +1,29 @@
+{
+  "id": "gd-final-001",
+  "projectId": "short-story-001",
+  "stage": "qa",
+  "pass": true,
+  "score": {
+    "overall": 0.85,
+    "dimensions": {
+      "整体一致性": 0.90,
+      "弧线完整性": 0.88,
+      "结局可达性": 1.00,
+      "风格统一性": 0.80,
+      "整体节奏": 0.78,
+      "母题与意象闭合": 0.85
+    },
+    "rubricId": "final-qa"
+  },
+  "criticalCount": 0,
+  "mustCount": 0,
+  "shouldCount": 0,
+  "niceCount": 2,
+  "issues": [],
+  "nextAction": "proceed",
+  "retryCount": 0,
+  "maxRetries": 2,
+  "createdAt": "2026-05-15T10:50:00Z",
+  "createdBy": "director",
+  "notes": "全篇 QA 通过；所有 keyNode 已完成；ending 的 characterEndStates 与 state/current.json 一致。"
+}

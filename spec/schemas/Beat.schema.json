@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/Beat.schema.json",
+  "title": "场景节拍（Beat）",
+  "description": "章节内的场景级计划。Stage 2 由 BeatPlanner 产出，按 beats/<chapterId>.json 的数组形式存放。一个 Beat 对应将要写的一个场景。",
+  "type": "object",
+  "required": ["id", "projectId", "chapterId", "index", "purpose", "storyTime", "location", "participantIds"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Beat ID，命名约定 beat-<chapterId>-<2 位数字>",
+      "pattern": "^beat-[a-zA-Z0-9_-]+$"
+    },
+    "projectId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+    "chapterId": {
+      "type": "string",
+      "description": "所属章节 ID",
+      "pattern": "^ch-ep[0-9]{2,4}$"
+    },
+    "index": {
+      "type": "integer",
+      "description": "在所属章节内的顺序（从 1 开始）",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "title": {
+      "type": "string",
+      "description": "场景标题（可选，中文）",
+      "maxLength": 64
+    },
+    "purpose": {
+      "type": "string",
+      "description": "本场景的叙事目的（中文）",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "storyTime": {
+      "type": "string",
+      "description": "场景开始的故事内时间",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "duration": {
+      "type": "string",
+      "description": "场景在故事内的持续时间（自然语言），例如 \"约 30 分钟\"、\"一个下午\"",
+      "maxLength": 64
+    },
+    "location": {
+      "type": "string",
+      "description": "发生地点 ID",
+      "pattern": "^loc-[a-zA-Z0-9_-]{1,64}$"
+    },
+    "participantIds": {
+      "type": "array",
+      "description": "在场角色 ID 列表",
+      "items": { "type": "string", "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$" },
+      "minItems": 1,
+      "maxItems": 16
+    },
+    "pov": {
+      "type": "string",
+      "description": "视角角色 ID。可继承自 Chapter.pov，亦可单独指定",
+      "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$"
+    },
+    "outlineNodeIds": {
+      "type": "array",
+      "description": "本 beat 推进的大纲节点 ID 列表",
+      "items": { "type": "string", "pattern": "^node-[a-zA-Z0-9_-]{1,64}$" }
+    },
+    "conflictHooks": {
+      "type": "array",
+      "description": "本场景中应触发的冲突点。Scene Writer 必须呈现至少一个。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description"],
+        "properties": {
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "betweenCharacterIds": {
+            "type": "array",
+            "description": "冲突涉及的角色 ID。可以是 1 个（内心冲突）或多个（人际冲突）",
+            "items": { "type": "string", "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$" }
+          },
+          "intensity": { "type": "integer", "minimum": 1, "maximum": 5 }
+        }
+      },
+      "maxItems": 8
+    },
+    "expectedStateDeltas": {
+      "type": "array",
+      "description": "本场景结束后应产生的世界状态变化（用于 ContinuityChecker 校验）",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description"],
+        "properties": {
+          "description": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "targetCharacterId": { "type": "string", "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$" },
+          "kind": {
+            "type": "string",
+            "enum": ["emotion", "trait", "relationship", "goal", "knowledge", "possession", "location", "status", "other"]
+          }
+        }
+      },
+      "maxItems": 8
+    },
+    "moodTarget": {
+      "type": "string",
+      "description": "本场景期望传达的情绪（中文）",
+      "maxLength": 64
+    },
+    "tensionLevel": {
+      "type": "integer",
+      "description": "本场景张力 1-5",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "expectedWords": {
+      "type": "integer",
+      "description": "预估字数",
+      "minimum": 100,
+      "maximum": 20000
+    },
+    "openingHook": {
+      "type": "string",
+      "description": "建议的开场（中文一句话）",
+      "maxLength": 256
+    },
+    "closingHook": {
+      "type": "string",
+      "description": "建议的收尾或承接（中文一句话）",
+      "maxLength": 256
+    },
+    "callbacks": {
+      "type": "array",
+      "description": "本场景应回应的伏笔（指向之前的 outlineNodeId 或 beatId）",
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+      "maxItems": 8
+    },
+    "foreshadows": {
+      "type": "array",
+      "description": "本场景应埋下的伏笔（用于后续 callback 校验）",
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+      "maxItems": 8
+    },
+    "subplotsTouched": {
+      "type": "array",
+      "description": "本 Beat 推进的副线 ID 列表。用于 S-SUBPLOT-INTERLEAVING-01 校验副线节奏。",
+      "items": { "type": "string", "pattern": "^sub-[a-zA-Z0-9_-]{1,64}$" },
+      "maxItems": 8
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1024
+    }
+  }
+}

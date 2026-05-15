@@ -1,0 +1,35 @@
+id: S-WORLDBUILDING-DRIP-01
+name: 世界观点滴投放
+kind: soft
+severity: should
+category: pacing
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [Chapter, SceneDraft]
+condition: |
+  长篇中新术语 / 新设定 / 新地点 / 新角色的引入应「点滴投放」，避免设定灌输。具体阈值：
+
+  - 单章引入的新术语（WorldSetting.glossary 中新登记的 term） ≤ 3；超过触发 should；超过 6 触发 must；
+  - 单章引入的新地点（WorldSetting.places 中新登记的 place） ≤ 2；超过触发 should；
+  - 单章引入的新角色（首次 character_introduced） ≤ 3（主角入场章除外）；
+  - 连续 2 章累计「新引入物」（术语 + 地点 + 角色 + 制度） > 8 触发 should；
+  - 章节正文中连续 ≥ 200 字纯设定铺陈（无对白、无角色动作）触发 should。
+
+  本规则在 lengthCategory ∈ {novella, novel} 时为 should；短篇降级为 nice。
+
+  例外：StoryOutline.synopsis 显式标注 `worldDumpAllowed=true` 的开篇章节，本规则降级为 nice。
+detection:
+  strategy: rule
+  via: detect_worldbuilding_drip
+  fallbacks:
+    - via: longform-continuity-auditor
+message: |
+  发现单章设定投放过密，或出现长段纯设定铺陈，节奏被拖累。
+suggestion: |
+  方案 A：把新术语 / 新地点拆到后续章节再引入；
+  方案 B：把长段设定铺陈拆成「角色视角下的片段感知」；
+  方案 C：在 outline.synopsis 中显式声明该章为「开篇 worldDumpAllowed」章节。
+references:
+  - schemas/Chapter.schema.json
+  - schemas/WorldSetting.schema.json
+  - skills/detect_worldbuilding_drip

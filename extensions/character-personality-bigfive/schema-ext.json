@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/extensions/character-personality-bigfive/schema-ext.json",
+  "title": "Character.modules.personality.bigfive 字段扩展",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism"],
+  "properties": {
+    "openness": { "type": "number", "minimum": 0, "maximum": 1, "description": "开放性 / 好奇" },
+    "conscientiousness": { "type": "number", "minimum": 0, "maximum": 1, "description": "尽责性 / 自律" },
+    "extraversion": { "type": "number", "minimum": 0, "maximum": 1, "description": "外向性" },
+    "agreeableness": { "type": "number", "minimum": 0, "maximum": 1, "description": "宜人性 / 合作倾向" },
+    "neuroticism": { "type": "number", "minimum": 0, "maximum": 1, "description": "神经质 / 情绪不稳" },
+    "localTraits": {
+      "type": "object",
+      "description": "本土化或自定义维度，key 为中文标签，value 为 -1 到 1",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": -1,
+        "maximum": 1
+      },
+      "maxProperties": 16
+    },
+    "dominantTraits": {
+      "type": "array",
+      "description": "主导特质标签（用于 voicer 快速引用）",
+      "items": { "type": "string", "maxLength": 32 },
+      "maxItems": 5
+    },
+    "notes": { "type": "string", "maxLength": 512 }
+  }
+}

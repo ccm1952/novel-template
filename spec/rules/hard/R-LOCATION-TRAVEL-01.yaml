@@ -1,0 +1,36 @@
+id: R-LOCATION-TRAVEL-01
+name: 旅行时长合理性
+kind: hard
+severity: critical
+category: continuity
+appliesTo:
+  stages: [drafting, ai-validation, qa]
+  artifactTypes: [SceneDraft, Event]
+condition: |
+  角色从地点 A 移动到地点 B 必须遵循 WorldSetting.places[].connections 中声明的合理时长。具体：
+
+  - 当前场景结束角色在地点 A，下一场景开始角色在地点 B，且 A ≠ B：
+    - 若两场景 storyTime 间隔 < WorldSetting.places[A].connections.{to=B}.duration 的最短值，触发 critical issue；
+    - 若 A.connections 中没有 to=B 的条目，必须存在中转路径（A → C → B），且总时长不超过两场景间隔。
+  - 任何 location_travel 事件的 duration 必须与 WorldSetting.places.connections 中的对应 mode 一致（容差 ±20%）；
+  - 若 WorldSetting.places 中没有声明任何 connections（短篇通常如此），本规则降级为 nice。
+
+  例外：
+    - WorldSetting.specialRules 中明确允许「瞬移 / 传送 / 时间循环」等设定时；
+    - 场景中明确呈现「赶时间 / 飞奔 / 乘出租 / 跑酷」等加速描写，且总时长仍 ≥ 该 mode 最短时长的 0.5 倍。
+detection:
+  strategy: rule
+  via: check_location_travel
+  fallbacks:
+    - via: longform-continuity-auditor
+message: |
+  发现角色跨地点移动时长与 WorldSetting.places.connections 中的合理时长不符。
+suggestion: |
+  方案 A：补一条 location_travel 事件，duration 与 world 中声明的合理值匹配；
+  方案 B：调整两场景的 storyTime，使其符合最短旅行时长；
+  方案 C：在 WorldSetting.places[A].connections 中新增 to=B 的项；
+  方案 D：在 WorldSetting.specialRules 中显式允许该例外，并在 evidence 中引用对应 rule.id。
+references:
+  - schemas/WorldSetting.schema.json
+  - schemas/Event.schema.json
+  - skills/check_location_travel

@@ -1,0 +1,33 @@
+id: S-PUNCT-01
+name: 标点风格匹配
+kind: soft
+severity: should
+category: style
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [SceneDraft]
+condition: |
+  场景正文使用的标点风格必须与 StyleProfile.lexical.punctuationStyle 匹配：
+
+  - punctuationStyle = full_chinese：必须全部使用中文全角标点（。 ， ； ： ！ ？ 「 」『 』 …… —— 等），禁止任何半角标点（除域名 / 邮件 / 代码块中的英文标点等显式技术内容）；
+  - punctuationStyle = chinese_with_western_numerals：中文标点为主，仅在数字 / 单位中允许半角；
+  - punctuationStyle = mixed：允许中英混排，但同类用法（如引号）须一致。
+
+  数字风格（与标点风格联动）：
+    - StyleProfile.lexical.numberStyle = chinese_chars：数字（年龄、数量、距离）应使用「二十三 / 一百」等中文写法；
+    - StyleProfile.lexical.numberStyle = arabic：使用 23 / 100；
+    - 同篇内不应混用。
+
+  破折号与省略号必须保持完整形式：「——」「……」，不允许「--」「...」之类的半成品。
+detection:
+  strategy: deterministic
+  via: score_text_style
+message: |
+  发现标点 / 数字风格与 StyleProfile 期望不符：半角混入、破折号 / 省略号不完整、数字风格混用。
+suggestion: |
+  - 把所有半角标点替换为对应中文标点；
+  - 把不完整破折号 / 省略号补齐为「——」「……」；
+  - 把数字写法统一到 StyleProfile.lexical.numberStyle 指定的形式。
+references:
+  - schemas/StyleProfile.schema.json
+  - spec/skills/score_text_style/SKILL.md

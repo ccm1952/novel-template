@@ -1,0 +1,32 @@
+id: R-COPY-AVOIDANCE-01
+name: 防剽窃（参考作品相似度）
+kind: hard
+severity: critical
+category: safety
+appliesTo:
+  stages: [drafting, ai-validation, qa, revision]
+  artifactTypes: [SceneDraft]
+condition: |
+  生成文本与 `StyleProfile.referenceWorks` / `project.referenceCorpus` 中的参考片段不得过度相似。具体：
+
+  - 任意连续 10 个字与参考片段完全相同（或编辑距离 ≤ 1）的命中 ≤ 1 次 / 千字；超过升级为 must；超过 3 次 / 千字升级 critical；
+  - 任意连续 20 个字与参考片段编辑距离 ≤ 5 的命中：≤ 0 次 / 千字（任意一次即 must）；
+  - 任意整段（≥ 80 字）与参考片段的余弦相似度 > 0.85：critical；
+  - 故意致敬 / 互文 / 引用的例外：必须在 `Chapter.notes` 或 `SceneDraft.frontmatter.notes` 中标注 `intentionalHomage=true` + 引用源，且引用片段长度 ≤ 30 字。
+
+  本规则不区分公开还是私有参考语料；只要语料被注册到 `referenceCorpus`，命中即触发。
+detection:
+  strategy: deterministic
+  via: check_copy_similarity
+  fallbacks:
+    - via: style-auditor
+message: |
+  生成文本与参考作品片段相似度过高，疑似剽窃。
+suggestion: |
+  方案 A：重写命中段落，改变句序与表达方式；
+  方案 B：如确需致敬，在 notes 中显式登记 intentionalHomage 并限制引用长度；
+  方案 C：把该参考作品从 referenceCorpus 中移除（如系误添加）。
+references:
+  - schemas/StyleProfile.schema.json
+  - schemas/Project.schema.json
+  - skills/check_copy_similarity

@@ -1,0 +1,22 @@
+id: S-STYLE-01
+name: 句长分布在容差区间
+kind: soft
+severity: should
+category: style
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [SceneDraft]
+condition: |
+  场景正文的句长（按中文标点分句后字数）平均值 / 中位数应落在
+  StyleProfile.syntax.sentenceLength.preferredAvg ± tolerance 区间内。
+  允许通过 Project rules.override 调整 severity 或 disable。
+detection:
+  strategy: deterministic
+  via: score_text_style
+message: |
+  句长分布与所选风格档案的期望不符。
+suggestion: |
+  按风格档案的偏好调整长短句比例。如确为艺术选择，可在章节 styleOverride 中临时调整。
+references:
+  - schemas/StyleProfile.schema.json
+  - spec/skills/score_text_style/SKILL.md

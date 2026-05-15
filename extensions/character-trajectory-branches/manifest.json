@@ -1,0 +1,32 @@
+{
+  "id": "ext.character.trajectory.branches",
+  "name": "角色发展分支模块",
+  "kind": "agent_module",
+  "version": "0.1.0",
+  "specVersion": ">=0.1.0 <1.0.0",
+  "description": "为角色生成多条可能的发展方向（主线 + 备选分支），用作 HITL 与中途插入新情节时的参考。写入 Character.modules.trajectory。",
+  "tags": ["character", "trajectory", "branches"],
+  "extends": {
+    "agent": "character-designer"
+  },
+  "provides": {
+    "hook": "trajectory",
+    "schemaPatch": "schema-ext.json",
+    "fields": [
+      "modules.trajectory.mainLine",
+      "modules.trajectory.branches"
+    ]
+  },
+  "dependsOn": [
+    { "id": "ext.character.base", "version": "^0.1.0" },
+    { "id": "ext.character.arc.three-stage", "version": "^0.1.0" }
+  ],
+  "requires": {
+    "reads": ["Character.core", "Character.modules.background", "Character.modules.personality", "Character.modules.arc", "StoryOutline?"],
+    "llmTiers": ["small"]
+  },
+  "priority": 50,
+  "enabled": true,
+  "scope": "global",
+  "onFailure": "skip"
+}

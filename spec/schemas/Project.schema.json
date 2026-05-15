@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/Project.schema.json",
+  "title": "项目（Project）",
+  "description": "一部小说的身份证与配置。每个 Project 目录的根部存放一份 project.json，由本 schema 校验。",
+  "type": "object",
+  "required": ["id", "title", "language", "createdAt", "specVersion", "enabledExtensions"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "项目唯一标识，与目录名一致；仅允许字母、数字、下划线、连字符",
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+    },
+    "title": {
+      "type": "string",
+      "description": "小说标题（中文）",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "subtitle": {
+      "type": "string",
+      "description": "副标题（可选）",
+      "maxLength": 128
+    },
+    "language": {
+      "type": "string",
+      "description": "成稿语言（IETF BCP 47 标签），MVP 主要使用 zh-CN",
+      "enum": ["zh-CN", "zh-TW", "en-US"]
+    },
+    "genre": {
+      "type": "string",
+      "description": "题材标签（中文），例如 校园群像、都市悬疑、科幻短篇",
+      "maxLength": 64
+    },
+    "targetWords": {
+      "type": "integer",
+      "description": "目标字数",
+      "minimum": 500,
+      "maximum": 5000000
+    },
+    "lengthCategory": {
+      "type": "string",
+      "description": "篇幅类别",
+      "enum": ["flash", "short", "novella", "novel"],
+      "default": "short"
+    },
+    "synopsis": {
+      "type": "string",
+      "description": "一句话简介（可选）",
+      "maxLength": 512
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "项目创建时间（ISO 8601）"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "最后修改时间"
+    },
+    "specVersion": {
+      "type": "string",
+      "description": "本项目所依赖的规范本体版本（SemVer），用于做兼容性校验",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[\\w.+-]+)?$"
+    },
+    "templateRoot": {
+      "type": "string",
+      "description": "模板根目录的相对路径或绝对路径；运行时按 ./project.json.templateRoot → NOVEL_TEMPLATE_ROOT 环境变量 → 调用方注入 的顺序解析",
+      "minLength": 1
+    },
+    "localExtensionsDir": {
+      "type": "string",
+      "description": "本项目私有扩展的存放目录（相对 projectRoot），默认 extensions/",
+      "default": "extensions"
+    },
+    "enabledExtensions": {
+      "type": "array",
+      "description": "本项目启用的扩展列表，元素格式 '<ext-id>@<semver-range>'。运行时按此列表注册扩展。",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_.-]+@[\\^~>=<\\d. \\*-]+$"
+      },
+      "minItems": 0
+    },
+    "rules": {
+      "type": "object",
+      "description": "规则的项目级覆盖。硬规则（R-*）不可被覆盖。",
+      "additionalProperties": false,
+      "properties": {
+        "disable": {
+          "type": "array",
+          "description": "本项目内禁用的规则 ID 列表（仅允许 S-* 与 X.* 的 ID）",
+          "items": {
+            "type": "string",
+            "pattern": "^(S-|X\\.)[A-Za-z0-9_.-]+$"
+          }
+        },
+        "override": {
+          "type": "object",
+          "description": "对特定规则覆盖参数（如 severity）",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "severity": {
+                "type": "string",
+                "enum": ["must", "should", "nice"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "hitl": {
+      "type": "object",
+      "description": "人工介入相关配置",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "是否启用人工审稿（MVP 强烈建议保持 true）",
+          "default": true
+        },
+        "granularity": {
+          "type": "string",
+          "description": "审稿粒度。默认 chapter（章节级），scene 仅在特殊场景下使用。",
+          "enum": ["chapter", "scene"],
+          "default": "chapter"
+        },
+        "maxDiscussionRounds": {
+          "type": "integer",
+          "description": "单章 HITL 讨论的最大轮数",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10
+        },
+        "autoAcceptIfNoIssue": {
+          "type": "boolean",
+          "description": "AI 校验无 critical issue 且分数达标时是否自动接受",
+          "default": false
+        }
+      }
+    },
+    "trace": {
+      "type": "object",
+      "description": "LLM 调用审计日志配置",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "是否启用 trace。开启会显著增加磁盘占用。",
+          "default": false
+        },
+        "redactPrompts": {
+          "type": "boolean",
+          "description": "是否对 prompt 做脱敏后再写入",
+          "default": false
+        }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "description": "运行时配额与阈值",
+      "additionalProperties": false,
+      "properties": {
+        "maxConcurrentLlmCalls": {
+          "type": "integer",
+          "description": "同时进行的 LLM 调用上限",
+          "minimum": 1,
+          "maximum": 64,
+          "default": 4
+        },
+        "maxStageRetries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "default": 3
+        },
+        "maxRevisionRounds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "default": 3
+        },
+        "aiValidationCriticalThreshold": {
+          "type": "integer",
+          "description": "AI 校验允许通过的 critical issue 数量。规范强制为 0。",
+          "const": 0
+        },
+        "aiValidationScoreThreshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.75
+        },
+        "qaScoreThreshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.8
+        },
+        "strictExtensions": {
+          "type": "boolean",
+          "description": "扩展依赖缺失时是否启动失败（true）或仅警告（false）",
+          "default": false
+        },
+        "tokenBudget": {
+          "type": "integer",
+          "description": "本项目允许消耗的总 token 数（输入+输出）。不设则无限制。",
+          "minimum": 0
+        },
+        "costBudgetUsd": {
+          "type": "number",
+          "description": "本项目允许消耗的总成本（美元）。不设则无限制。",
+          "minimum": 0
+        }
+      }
+    },
+    "llm": {
+      "type": "object",
+      "description": "LLM 调用相关配置。具体模型映射由调用方实现，不在 schema 中固化。",
+      "additionalProperties": false,
+      "properties": {
+        "tiers": {
+          "type": "object",
+          "description": "tier → purpose 列表的映射，便于调用方按 purpose 路由模型",
+          "additionalProperties": false,
+          "properties": {
+            "small": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "purpose": { "type": "array", "items": { "type": "string" } }
+              }
+            },
+            "medium": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "purpose": { "type": "array", "items": { "type": "string" } }
+              }
+            },
+            "large": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "purpose": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "style": {
+      "type": "string",
+      "description": "默认风格档案的扩展 ID（如 ext.style.campus-fresh）。优先级低于 bible/style.json。",
+      "pattern": "^[a-zA-Z0-9_.-]+$"
+    },
+    "author": {
+      "type": "object",
+      "description": "作者信息",
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 64 },
+        "email": { "type": "string", "format": "email" }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "description": "项目级标签",
+      "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+      "maxItems": 32
+    },
+    "notes": {
+      "type": "string",
+      "description": "作者自留的项目级备注",
+      "maxLength": 4096
+    }
+  }
+}

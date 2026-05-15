@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/ReviewSession.schema.json",
+  "title": "审稿会话（ReviewSession）",
+  "description": "一个章节进入 HITL 后产生的完整审稿会话日志。包含所有讨论消息、修订建议引用、各轮草稿版本指针，以及最终的状态。每章节最多一个 ReviewSession（被回滚后会归档并新建）。",
+  "type": "object",
+  "required": ["id", "projectId", "chapterId", "state", "messages", "discussionRoundCount", "maxDiscussionRounds", "createdAt", "updatedAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^rs-[a-zA-Z0-9_-]+$"
+    },
+    "projectId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+    "chapterId": {
+      "type": "string",
+      "pattern": "^ch-ep[0-9]{2,4}$"
+    },
+    "state": {
+      "type": "string",
+      "description": "本会话当前所处的章节状态（与 Chapter.status 保持一致）",
+      "enum": [
+        "AI_VALIDATED",
+        "AWAITING_HUMAN",
+        "HUMAN_DISCUSSING",
+        "HUMAN_REQUESTED_REVISION",
+        "REVISING",
+        "ESCALATED_TO_HUMAN",
+        "CONFIRMED",
+        "PERSISTED"
+      ]
+    },
+    "messages": {
+      "type": "array",
+      "description": "所有讨论消息（按时间顺序）",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "role", "ts", "content"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^msg-[a-zA-Z0-9_-]+$"
+          },
+          "role": {
+            "type": "string",
+            "description": "消息来源",
+            "enum": ["human", "reviewer_liaison", "reviser", "director", "system"]
+          },
+          "author": {
+            "type": "string",
+            "description": "对人类消息附加的人类 ID；对 AI 消息附加的 Agent ID",
+            "maxLength": 64
+          },
+          "ts": { "type": "string", "format": "date-time" },
+          "content": {
+            "type": "string",
+            "description": "消息正文（中文 / Markdown）",
+            "minLength": 1,
+            "maxLength": 8192
+          },
+          "refs": {
+            "type": "array",
+            "description": "本消息关联的具体引用（场景、段落、角色、事实等）",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "ref"],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["scene", "paragraph", "line", "character", "relationship", "fact", "issue", "revision_brief", "draft_version", "external"]
+                },
+                "ref": { "type": "string", "minLength": 1, "maxLength": 128 }
+              }
+            },
+            "maxItems": 16
+          },
+          "action": {
+            "type": "string",
+            "description": "若本消息触发了状态机变化，记录对应的 HumanAction 类型",
+            "enum": ["accept", "request_revision", "discuss", "abort", "auto_proceed", "system_warning"]
+          }
+        }
+      },
+      "minItems": 0
+    },
+    "revisionBriefs": {
+      "type": "array",
+      "description": "本会话中产生的 RevisionBrief ID 列表（按时间顺序）",
+      "items": { "type": "string", "pattern": "^rb-[a-zA-Z0-9_-]+$" },
+      "maxItems": 32
+    },
+    "draftVersions": {
+      "type": "array",
+      "description": "每一轮草稿对应的 SceneDraft ID 集合。下标 i 对应该轮的 N 个场景草稿版本。",
+      "items": {
+        "type": "array",
+        "items": { "type": "string", "pattern": "^scene-[a-zA-Z0-9_-]+(:v[0-9]+)?$" },
+        "minItems": 1
+      },
+      "maxItems": 32
+    },
+    "issuesAtRound": {
+      "type": "array",
+      "description": "每一轮 AI 校验产生的 Issue ID 列表。下标 i 对应该轮校验结果。",
+      "items": {
+        "type": "array",
+        "items": { "type": "string", "pattern": "^iss-[a-zA-Z0-9_-]+$" }
+      },
+      "maxItems": 32
+    },
+    "gateDecisionsAtRound": {
+      "type": "array",
+      "description": "每一轮的 GateDecision ID",
+      "items": { "type": "string", "pattern": "^gd-[a-zA-Z0-9_-]+$" },
+      "maxItems": 32
+    },
+    "discussionRoundCount": {
+      "type": "integer",
+      "description": "已发生的讨论轮数（每次 discuss 类型 HumanAction 计为 1）",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "maxDiscussionRounds": {
+      "type": "integer",
+      "description": "本会话允许的最大讨论轮数（来自 project.json.hitl.maxDiscussionRounds）",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "revisionRoundCount": {
+      "type": "integer",
+      "description": "已发生的修订轮数",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "maxRevisionRounds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "finalConfirmedBy": {
+      "type": "string",
+      "description": "最终确认者 ID（仅在 state=CONFIRMED 或 PERSISTED 时存在）",
+      "maxLength": 64
+    },
+    "finalConfirmedAt": { "type": "string", "format": "date-time" },
+    "abortedReason": {
+      "type": "string",
+      "description": "若 state=ABORTED 时的原因",
+      "maxLength": 1024
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "notes": {
+      "type": "string",
+      "maxLength": 2048
+    }
+  }
+}

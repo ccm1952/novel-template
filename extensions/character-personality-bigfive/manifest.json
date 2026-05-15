@@ -1,0 +1,36 @@
+{
+  "id": "ext.character.personality.bigfive",
+  "name": "角色性格模块（Big Five）",
+  "kind": "agent_module",
+  "version": "0.1.0",
+  "specVersion": ">=0.1.0 <1.0.0",
+  "description": "为角色填充 Big Five 五大人格维度的连续数值，并附自定义本土权重维度（如内敛-张扬、理想-务实）。写入 Character.modules.personality.bigfive。",
+  "tags": ["character", "personality", "bigfive"],
+  "extends": {
+    "agent": "character-designer"
+  },
+  "provides": {
+    "hook": "personality",
+    "subNamespace": "bigfive",
+    "schemaPatch": "schema-ext.json",
+    "fields": [
+      "modules.personality.bigfive.openness",
+      "modules.personality.bigfive.conscientiousness",
+      "modules.personality.bigfive.extraversion",
+      "modules.personality.bigfive.agreeableness",
+      "modules.personality.bigfive.neuroticism",
+      "modules.personality.bigfive.localTraits"
+    ]
+  },
+  "dependsOn": [
+    { "id": "ext.character.base", "version": "^0.1.0" }
+  ],
+  "requires": {
+    "reads": ["Character.core", "Character.modules.background"],
+    "llmTiers": ["small"]
+  },
+  "priority": 50,
+  "enabled": true,
+  "scope": "global",
+  "onFailure": "skip"
+}

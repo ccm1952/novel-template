@@ -1,0 +1,31 @@
+id: S-CHEKHOV-01
+name: 契诃夫之枪（伏笔回收）
+kind: soft
+severity: should
+category: structure
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [SceneDraft, StoryOutline, Chapter]
+condition: |
+  伏笔（foreshadow）的开启与回收应保持节奏：
+    - 任何被 foreshadow_opened 事件登记的伏笔必须在 ≤ 距离阈值 内被 foreshadow_closed 关闭：
+      - 短篇（lengthCategory ∈ {flash, short}）：在故事结束前必须全部 close；
+      - 中长篇：单个伏笔最多跨 8 章未 close 触发 should；超过 12 章升级为 must。
+    - 反向：被强调过的具体细节（场景中超过 2 次出现的物件 / 动作 / 名字）应当对应一个 foreshadow_opened 事件；否则视为「无效强调」给 nice 提示。
+    - 终审（qa 阶段）：state/current.json.world.openHooks 必须为空数组（短篇）；中长篇允许 ≤ 1 个明示「留白」的 openHook（需在 outline.notes 中说明）。
+detection:
+  strategy: rule
+  via: track_foreshadow
+  fallbacks:
+    - via: continuity-checker
+message: |
+  伏笔节奏不达标：未回收的 openHook 数量 / 跨度超出阈值，或被强调的细节没有对应 foreshadow。
+suggestion: |
+  方案 A：在结局前补一个 foreshadow_closed 事件并在文本中给出回收点；
+  方案 B：若决意留白，把对应 openHook 移到 outline.notes 中显式说明并标 acceptable=true；
+  方案 C：把无意义重复出现的细节删除或减弱。
+references:
+  - schemas/Event.schema.json
+  - schemas/WorldSnapshot.schema.json
+  - schemas/StoryOutline.schema.json
+  - spec/skills/track_foreshadow/SKILL.md

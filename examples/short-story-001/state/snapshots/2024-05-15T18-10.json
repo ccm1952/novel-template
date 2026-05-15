@@ -1,0 +1,68 @@
+{
+  "projectId": "short-story-001",
+  "storyTime": "2024-05-15T18:10:00",
+  "builtAt": "2026-05-13T20:05:00Z",
+  "fromEventOffset": 0,
+  "throughEventOffset": 4,
+  "characters": {
+    "ch-001": {
+      "wealthLevel": 35,
+      "socialStatus": 40,
+      "emotionalState": { "mood": "平静", "stress": 0.5, "energy": 0.6 },
+      "currentLocation": "loc-classroom-001",
+      "activeGoals": ["goal-001-college", "goal-001-memory"],
+      "stageOfLife": "teen"
+    },
+    "ch-002": {
+      "wealthLevel": 30,
+      "socialStatus": 45,
+      "emotionalState": { "mood": "平静", "stress": 0.45, "energy": 0.7 },
+      "currentLocation": "loc-school-001",
+      "activeGoals": ["goal-002-university", "goal-002-record"],
+      "stageOfLife": "teen"
+    },
+    "ch-003": {
+      "wealthLevel": 45,
+      "socialStatus": 60,
+      "emotionalState": { "mood": "兴奋中带焦虑", "stress": 0.6, "energy": 0.85 },
+      "stageOfLife": "teen",
+      "activeGoals": ["goal-003-stay-friend", "goal-003-province"]
+    }
+  },
+  "relationships": {
+    "ch-001->ch-002": {
+      "label": "acquaintance",
+      "metrics": { "trust": 0.20, "affection": 0.05, "respect": 0.50, "dependency": 0.00, "rivalry": 0.00, "intimacy": 0.05 },
+      "stage": "initial"
+    },
+    "ch-002->ch-001": {
+      "label": "acquaintance",
+      "metrics": { "trust": 0.25, "affection": 0.05, "respect": 0.45, "dependency": 0.00, "rivalry": 0.00, "intimacy": 0.05 },
+      "stage": "initial"
+    },
+    "ch-001->ch-003": {
+      "label": "best_friend",
+      "metrics": { "trust": 0.75, "affection": 0.70, "respect": 0.55, "dependency": 0.40, "rivalry": 0.00, "intimacy": 0.65 },
+      "stage": "stable"
+    },
+    "ch-003->ch-001": {
+      "label": "best_friend",
+      "metrics": { "trust": 0.80, "affection": 0.75, "respect": 0.50, "dependency": 0.55, "rivalry": 0.00, "intimacy": 0.60 },
+      "stage": "stable"
+    }
+  },
+  "world": {
+    "calendarToday": "2024-05-15",
+    "currentEra": "当代中国",
+    "locationsActive": ["loc-school-001", "loc-classroom-001"],
+    "publicFacts": [
+      { "description": "ch-ep01 周三放学后两人共同值日；陈舟知道粉笔灰要拍进垃圾桶。", "since": "2024-05-15T18:10:00", "sourceEventId": "00000000-0000-4000-8000-000000000003" }
+    ],
+    "openHooks": [
+      { "id": "hk-001", "description": "陈舟「会帮忙」的形象", "introducedAt": "2024-05-15T18:00:00" }
+    ]
+  },
+  "completedOutlineNodeIds": ["node-001-hook", "node-002-incident"],
+  "completedChapterIds": ["ch-ep01"],
+  "hash": "sha256:demo-snap-ep01-001"
+}

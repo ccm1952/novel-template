@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/GateDecision.schema.json",
+  "title": "阶段验收门决策（GateDecision）",
+  "description": "每个 Stage 结束时由该阶段的 Validator 产出的统一决策结构。用于驱动 pipeline 进入下一阶段、回到本阶段重试，或升级到 HITL。",
+  "type": "object",
+  "required": ["id", "projectId", "stage", "pass", "createdAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^gd-[a-zA-Z0-9_-]+$"
+    },
+    "projectId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+    "stage": {
+      "type": "string",
+      "description": "本决策对应的阶段 ID",
+      "enum": [
+        "intake",
+        "preparation",
+        "chapter-split",
+        "beat-planning",
+        "drafting",
+        "ai-validation",
+        "hitl",
+        "revision",
+        "qa",
+        "delivery"
+      ]
+    },
+    "scope": {
+      "type": "object",
+      "description": "本决策的作用范围，便于章节级阶段定位",
+      "additionalProperties": false,
+      "properties": {
+        "chapterId": { "type": "string", "pattern": "^ch-ep[0-9]{2,4}$" },
+        "sceneId": { "type": "string", "pattern": "^scene-[a-zA-Z0-9_-]+$" },
+        "draftVersion": { "type": "integer", "minimum": 1, "maximum": 100 }
+      }
+    },
+    "pass": {
+      "type": "boolean",
+      "description": "是否通过本阶段的 Gate"
+    },
+    "score": {
+      "type": "object",
+      "description": "本阶段的 rubric 评分",
+      "additionalProperties": false,
+      "properties": {
+        "overall": { "type": "number", "minimum": 0, "maximum": 1 },
+        "dimensions": {
+          "type": "object",
+          "description": "各维度的分数（key 为维度名，中文）",
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "rubricId": { "type": "string", "maxLength": 64 }
+      }
+    },
+    "criticalCount": {
+      "type": "integer",
+      "description": "critical 严重级 Issue 的数量",
+      "minimum": 0
+    },
+    "mustCount": {
+      "type": "integer",
+      "description": "must 严重级 Issue 的数量",
+      "minimum": 0
+    },
+    "shouldCount": { "type": "integer", "minimum": 0 },
+    "niceCount": { "type": "integer", "minimum": 0 },
+    "issues": {
+      "type": "array",
+      "description": "本阶段产生的所有 Issue（按 Issue.schema.json）",
+      "items": { "$ref": "Issue.schema.json" },
+      "maxItems": 256
+    },
+    "retryHint": {
+      "type": "string",
+      "description": "未通过时给下一次执行的提示（中文）",
+      "maxLength": 2048
+    },
+    "forceHumanIfFailAgain": {
+      "type": "boolean",
+      "description": "本次失败后若再次失败是否强制升级到 HITL",
+      "default": true
+    },
+    "retryCount": {
+      "type": "integer",
+      "description": "本次决策时已发生的重试次数",
+      "minimum": 0
+    },
+    "maxRetries": {
+      "type": "integer",
+      "description": "本阶段允许的最大重试次数（来自 project.json.runtime.maxStageRetries 或更精细的配置）",
+      "minimum": 0
+    },
+    "nextAction": {
+      "type": "string",
+      "description": "对编排器的建议行动",
+      "enum": [
+        "proceed",
+        "retry_same_stage",
+        "rerun_previous_stage",
+        "escalate_to_hitl",
+        "abort"
+      ]
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "createdBy": {
+      "type": "string",
+      "description": "产出本决策的 Agent / Validator ID（通常是 Director 或具体校验器）",
+      "maxLength": 64
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2048
+    }
+  }
+}

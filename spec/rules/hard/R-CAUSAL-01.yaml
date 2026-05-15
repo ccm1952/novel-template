@@ -1,0 +1,35 @@
+id: R-CAUSAL-01
+name: 因果完整性（无凭空跳变）
+kind: hard
+severity: critical
+category: continuity
+appliesTo:
+  stages: [drafting, ai-validation, qa, revision]
+  artifactTypes: [SceneDraft, Event]
+condition: |
+  以下数值字段的「跨阈值」跳变必须有上游事件支撑，禁止在单次 commit 内无 causes 凭空发生：
+    - characters[].wealthLevel 单次 |Δ| > 15；
+    - characters[].socialStatus 单次 |Δ| > 15；
+    - characters[].emotionalState.stress / energy 单次 |Δ| > 0.4；
+    - relationships[].metrics.trust / affection / respect / dependency 单次 |Δ| > 0.4；
+    - goals.priority 单次 |Δ| > 0.3；
+    - goals.status 离散跃迁（active ↔ achieved / abandoned / transformed）。
+  上游事件可来源于：
+    - 同章节内已 commit 的 scene_confirmed；
+    - 早于本章节的 events.jsonl；
+    - 同批 commit 中的 knowledge_acquired / secret_revealed / foreshadow_closed / offscreen_event。
+detection:
+  strategy: rule
+  via: check_causal_chain
+  fallbacks:
+    - via: continuity-checker
+message: |
+  发现某数值字段发生显著跳变但缺少 causes 链支撑。
+suggestion: |
+  方案 A：补一条上游事件（或追加 causes 引用）；
+  方案 B：把跳变分成多次较小变化；
+  方案 C：在 Character.notes / Relationship.notes 中说明该跳变的内在动因，并把该动因显化成 Beat.expectedStateDeltas。
+references:
+  - schemas/Event.schema.json
+  - schemas/WorldSnapshot.schema.json
+  - skills/check_causal_chain

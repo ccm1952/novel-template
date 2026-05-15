@@ -1,0 +1,35 @@
+{
+  "id": "ext.character.base",
+  "name": "角色基础模块",
+  "kind": "agent_module",
+  "version": "0.1.0",
+  "specVersion": ">=0.1.0 <1.0.0",
+  "description": "为每位角色生成 Character.core 必填字段，并初始化 goals。这是 character-designer 的最基础 hook。",
+  "tags": ["character", "base", "seed"],
+  "extends": {
+    "agent": "character-designer"
+  },
+  "provides": {
+    "hook": "seed",
+    "fields": [
+      "core.roleInStory",
+      "core.gender",
+      "core.age",
+      "core.occupation",
+      "core.shortDescription",
+      "core.values",
+      "core.goals",
+      "core.wealthLevel",
+      "core.socialStatus",
+      "core.emotionalState"
+    ]
+  },
+  "requires": {
+    "reads": ["StoryBrief", "WorldSetting"],
+    "llmTiers": ["medium"]
+  },
+  "priority": 10,
+  "enabled": true,
+  "scope": "global",
+  "onFailure": "fail"
+}

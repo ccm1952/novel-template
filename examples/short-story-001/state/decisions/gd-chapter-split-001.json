@@ -1,0 +1,27 @@
+{
+  "id": "gd-chapter-split-001",
+  "projectId": "short-story-001",
+  "stage": "chapter-split",
+  "pass": true,
+  "score": {
+    "overall": 0.88,
+    "dimensions": {
+      "节点覆盖完整性": 1.0,
+      "章节边界合理性": 0.85,
+      "张力曲线": 0.85,
+      "字数预估": 0.83
+    },
+    "rubricId": "chapter-split"
+  },
+  "criticalCount": 0,
+  "mustCount": 0,
+  "shouldCount": 0,
+  "niceCount": 1,
+  "issues": [],
+  "nextAction": "proceed",
+  "retryCount": 0,
+  "maxRetries": 2,
+  "createdAt": "2026-05-12T17:00:00Z",
+  "createdBy": "director",
+  "notes": "3 章拆分通过；所有 keyNode 已被覆盖。"
+}

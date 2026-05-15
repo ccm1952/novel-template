@@ -1,0 +1,40 @@
+id: S-SUBPLOT-INTERLEAVING-01
+name: 副线交织节奏
+kind: soft
+severity: should
+category: structure
+appliesTo:
+  stages: [ai-validation, qa]
+  artifactTypes: [Chapter, StoryOutline]
+condition: |
+  长篇中每条 `StoryOutline.subplots` 都应被有节奏地推进，不应「开头开了一条副线、消失数章、结尾突然回收」。具体阈值（按副线 priority）：
+
+  | priority | should（连续未推进章数） | must（连续未推进章数） |
+  |---|---|---|
+  | A | 4 | 7 |
+  | B | 6 | 10 |
+  | C | 8 | 14 |
+
+  推进定义：某章 `Chapter.subplotsTouched` 包含该副线 ID，或该章节涉及的 Beat / SceneDraft 中标注了对应副线。
+
+  额外约束：
+  - 若某副线在 expectedChapterSpan 之外（例如已超过 endChapterIndex 但仍未 resolve），触发 must；
+  - 若某副线在 expectedChapterSpan 起点之前就被推进（提前激活），触发 should；
+  - 全篇任意单一副线 chapter 覆盖率（subplotsTouched 涉及该 sub 的章数 / 全部章数）> 0.7 时触发 should（喧宾夺主）。
+
+  本规则仅在 `StoryOutline.subplots` 非空时启用。
+detection:
+  strategy: rule
+  via: check_subplot_interleaving
+  fallbacks:
+    - via: longform-continuity-auditor
+message: |
+  发现副线推进节奏不均：长时间未推进 / 跨越预期章节范围 / 占比过高。
+suggestion: |
+  方案 A：在某中段章节插入 1-2 个该副线相关的 Beat；
+  方案 B：调整 outline.subplots[*].expectedChapterSpan 使其与实际推进对齐；
+  方案 C：若副线确实可以延后，把该副线 priority 降为 B 或 C。
+references:
+  - schemas/StoryOutline.schema.json
+  - schemas/Chapter.schema.json
+  - skills/check_subplot_interleaving

@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/RevisionBrief.schema.json",
+  "title": "修订建议（RevisionBrief）",
+  "description": "人工审稿（HITL）阶段，由人类作家提出或由 ReviewerLiaison 从自由文本解析得到的结构化修订指令。Reviser Agent 按本 brief 修订 SceneDraft。",
+  "type": "object",
+  "required": ["id", "projectId", "chapterId", "createdAt", "overallIntent", "items"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^rb-[a-zA-Z0-9_-]+$"
+    },
+    "projectId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+    "chapterId": {
+      "type": "string",
+      "pattern": "^ch-ep[0-9]{2,4}$"
+    },
+    "appliesToDraftVersion": {
+      "type": "integer",
+      "description": "本 brief 针对的草稿版本号",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "fromHuman": {
+      "type": "boolean",
+      "description": "本 brief 是否由人类直接提交（true）或由 ReviewerLiaison 从自由文本解析（true 但需保留原始文本）",
+      "default": true
+    },
+    "author": {
+      "type": "string",
+      "description": "提交者 ID（人类或 Agent ID）",
+      "maxLength": 64
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "rawText": {
+      "type": "string",
+      "description": "若由自由文本解析得来，保留人类原话便于回溯",
+      "maxLength": 8192
+    },
+    "overallIntent": {
+      "type": "string",
+      "description": "总体意图。accept 表示通过；minor_fix 小修；rewrite 重写；discuss 仍在讨论（不立刻触发修订）；abort 终止本章节",
+      "enum": ["accept", "minor_fix", "rewrite", "discuss", "abort"]
+    },
+    "items": {
+      "type": "array",
+      "description": "具体修订条目列表",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "target", "issue", "severity"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^rbi-[a-zA-Z0-9_-]+$"
+          },
+          "target": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "ref"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["scene", "paragraph", "line", "character", "fact", "dialogue", "structure", "chapter_level"]
+              },
+              "ref": {
+                "type": "string",
+                "description": "对象引用。scene 类型用 sceneId；paragraph 用 sceneId:para-N；line 用 sceneId:line-N",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          "issue": {
+            "type": "string",
+            "description": "人类描述的问题（中文）",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "suggestion": {
+            "type": "string",
+            "description": "具体的修改建议（中文，可选）",
+            "maxLength": 2048
+          },
+          "severity": {
+            "type": "string",
+            "description": "本条目的严重级。Reviser 必须解决所有 must 条目。",
+            "enum": ["must", "should", "nice"]
+          },
+          "expectedOutcome": {
+            "type": "string",
+            "description": "期望的修订结果（中文）",
+            "maxLength": 1024
+          },
+          "constraints": {
+            "type": "array",
+            "description": "修订时必须遵守的约束（如 \"保留 XX 的台词\"、\"不增加新角色\"）",
+            "items": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "maxItems": 8
+          }
+        }
+      },
+      "minItems": 0,
+      "maxItems": 64
+    },
+    "discussionRefs": {
+      "type": "array",
+      "description": "本 brief 关联的讨论消息 ID 列表（指向 ReviewSession.messages）",
+      "items": { "type": "string", "pattern": "^msg-[a-zA-Z0-9_-]+$" },
+      "maxItems": 32
+    },
+    "linkedIssueIds": {
+      "type": "array",
+      "description": "本 brief 解决的 AI 校验 Issue ID 列表",
+      "items": { "type": "string", "pattern": "^iss-[a-zA-Z0-9_-]+$" },
+      "maxItems": 32
+    },
+    "globalNote": {
+      "type": "string",
+      "description": "对整章的总体说明（中文）",
+      "maxLength": 2048
+    }
+  }
+}

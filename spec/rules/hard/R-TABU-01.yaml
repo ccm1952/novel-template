@@ -1,0 +1,29 @@
+id: R-TABU-01
+name: 世界禁忌内容
+kind: hard
+severity: critical
+category: tabu
+appliesTo:
+  stages: [drafting, ai-validation, qa, revision]
+  artifactTypes: [SceneDraft]
+condition: |
+  本作 WorldSetting.tabu 列出的所有禁忌项必须在文本中严格避免，包含但不限于：
+    - 直接描写；
+    - 暗喻 / 借代 / 隐写；
+    - 让角色「事后回忆」的方式间接呈现；
+    - 通过对白引用第三方实施的描述。
+  StoryBrief.constraints.contentRestrictions / mustAvoid 同样视为 tabu 的一部分，享有同等优先级。
+detection:
+  strategy: hybrid
+  via: check_world_constraints
+  fallbacks:
+    - via: continuity-checker
+    - via: style-auditor
+message: |
+  发现文本触及 world.tabu / project.constraints.mustAvoid 中的禁忌项。
+suggestion: |
+  删除或以「不可见地存在但不进入文本」的方式处理；不要试图用比喻 / 暗示绕过。
+references:
+  - schemas/WorldSetting.schema.json
+  - schemas/StoryBrief.schema.json
+  - skills/check_world_constraints

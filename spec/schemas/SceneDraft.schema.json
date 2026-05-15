@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/SceneDraft.schema.json",
+  "title": "场景草稿（SceneDraft）",
+  "description": "Scene Writer 产出的场景级文本。在文件系统中以 Markdown 形式存放（drafts/<chapterId>/scene-XX.draft.md），文件头的 YAML frontmatter 由本 schema 校验，正文部分由本 schema 的 body 字段表达。",
+  "type": "object",
+  "required": ["id", "projectId", "chapterId", "beatId", "draftVersion", "status", "body", "generatedAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "场景 ID，命名约定 scene-<chapterId>-<2 位数字>",
+      "pattern": "^scene-[a-zA-Z0-9_-]+$"
+    },
+    "projectId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+    "chapterId": {
+      "type": "string",
+      "pattern": "^ch-ep[0-9]{2,4}$"
+    },
+    "beatId": {
+      "type": "string",
+      "description": "对应的 Beat ID",
+      "pattern": "^beat-[a-zA-Z0-9_-]+$"
+    },
+    "draftVersion": {
+      "type": "integer",
+      "description": "修订版本号，从 1 开始递增。同一 sceneId 的不同版本对应 drafts/<chapterId>/revisions/v<N>/ 下的不同文件。",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "status": {
+      "type": "string",
+      "description": "草稿状态。注意与 Chapter.status 区别：此处是单个场景的状态。",
+      "enum": ["DRAFT", "AI_VALIDATING", "AI_VALIDATED", "REVISING", "CONFIRMED"]
+    },
+    "storyTime": {
+      "type": "string",
+      "description": "场景的故事内时间",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "duration": {
+      "type": "string",
+      "description": "场景在故事内的持续时间",
+      "maxLength": 64
+    },
+    "location": {
+      "type": "string",
+      "pattern": "^loc-[a-zA-Z0-9_-]{1,64}$"
+    },
+    "participants": {
+      "type": "array",
+      "description": "在场角色 ID 列表",
+      "items": { "type": "string", "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$" },
+      "minItems": 1
+    },
+    "pov": {
+      "type": "string",
+      "description": "本场景叙述视角的角色 ID",
+      "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$"
+    },
+    "snapshotRef": {
+      "type": "string",
+      "description": "本场景生成时所引用的 WorldSnapshot 路径（如 state/snapshots/t-xxx.json），便于审计可重放",
+      "maxLength": 256
+    },
+    "styleSnapshotHash": {
+      "type": "string",
+      "description": "生成时 StyleProfile 的内容哈希，便于检测风格档案变化",
+      "maxLength": 128
+    },
+    "body": {
+      "type": "string",
+      "description": "场景正文（中文）。在文件系统形式中，对应 Markdown 文件去掉 frontmatter 后的内容。",
+      "minLength": 1,
+      "maxLength": 80000
+    },
+    "wordCount": {
+      "type": "integer",
+      "description": "本草稿正文的字符数（中文按字数计）",
+      "minimum": 0,
+      "maximum": 80000
+    },
+    "intents": {
+      "type": "array",
+      "description": "Scene Writer 调用 Character Voicer 得到的每位在场角色的结构化意图。便于事后审计 \"角色为什么做这个选择\"。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["characterId", "actionSummary"],
+        "properties": {
+          "characterId": { "type": "string", "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$" },
+          "actionSummary": {
+            "type": "string",
+            "description": "动作 / 表达概要（中文）",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "dialogueGist": {
+            "type": "string",
+            "description": "台词大意（中文）。不必逐字，正文由 SceneWriter 渲染。",
+            "maxLength": 512
+          },
+          "emotion": { "type": "string", "maxLength": 32 },
+          "drivenByGoalId": {
+            "type": "string",
+            "pattern": "^goal-[a-zA-Z0-9_-]{1,64}$"
+          },
+          "internalConflict": {
+            "type": "string",
+            "maxLength": 256
+          }
+        }
+      }
+    },
+    "beatsCovered": {
+      "type": "array",
+      "description": "本草稿覆盖了哪些 Beat 的 conflictHooks / expectedStateDeltas（用于自检完备性）",
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+    },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "generatedBy": {
+      "type": "object",
+      "description": "本草稿的来源信息（便于审计）",
+      "additionalProperties": false,
+      "properties": {
+        "agentId": { "type": "string", "maxLength": 64 },
+        "model": { "type": "string", "maxLength": 64 },
+        "promptVersion": { "type": "string", "maxLength": 32 },
+        "tier": { "type": "string", "enum": ["small", "medium", "large"] },
+        "callId": { "type": "string", "maxLength": 64 }
+      }
+    },
+    "previousVersionId": {
+      "type": "string",
+      "description": "上一版本的草稿 ID（修订情况下指向 revisions/v<N-1>/ 下的版本）",
+      "maxLength": 128
+    },
+    "revisionBriefIds": {
+      "type": "array",
+      "description": "本次修订所依据的 RevisionBrief ID 列表（仅当 draftVersion > 1 时使用）",
+      "items": { "type": "string", "pattern": "^rb-[a-zA-Z0-9_-]+$" }
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1024
+    }
+  }
+}
