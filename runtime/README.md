@@ -4,6 +4,8 @@
 
 规范层（`spec/` / `extensions/` / `templates/` / `examples/`）是契约 + 静态资产；本目录是这些契约的一个**最小参考实现**。
 
+> **🚧 接力者注意**：Phase 1-3 + 短期补救工具 `backfill-events`（B 路径）已完成；下一步是 **Step 4（A 路径）**：让 runtime 各 stage 自动产元数据事件，根治 events.jsonl 数据缺口。**详见 [`../docs/PHASE4-HANDOFF.md`](../docs/PHASE4-HANDOFF.md)**。
+
 ---
 
 ## 一、当前进度（Phase 1 + Phase 2 + Phase 3）
