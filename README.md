@@ -2,7 +2,12 @@
 
 一套**可被任意 AI 调用**的小说写作框架规范。它定义了从立项、人物世界观准备、章节拆分、场景写作、自动校验、人工审稿，到最终交付的全流程契约，并通过模块化扩展机制支持持续演化。
 
-> 本仓库只包含**规范、扩展定义与示例**，不包含运行时代码。任何 AI 工作流（Cursor、LangGraph、自研 Agent、外部 LLM 应用等）都可以读取本仓库的契约后，自行实现编排。
+> 本仓库包含两层：
+>
+> 1. **规范层**（`spec/` / `extensions/` / `templates/` / `examples/` / `docs/`）：不绑定任何语言的契约 + 文档。
+> 2. **运行时层**（`runtime/`，可选）：一个最小 Python CLI `novel-cli`，让作者**填好 key 就能跑**。
+>
+> 你可以**只用规范层**（让 Cursor / Claude Code 等 AI 客户端读 [`AGENTS.md`](AGENTS.md) 后接管），也可以**用 `novel-cli`** 工业化跑量；两条路径并存。
 
 ---
 
@@ -19,10 +24,37 @@
 
 ## 快速上手
 
-### 我是作者，想写小说
+### 路径 A：跟 AI 客户端聊（零代码，1 分钟开始）
+
+在 [Cursor](https://cursor.com) / [Claude Code](https://docs.claude.com/en/docs/claude-code) / Cline / Cherry Studio 里：
+
+1. 打开本仓库根目录
+2. 客户端会自动读 [`AGENTS.md`](AGENTS.md)
+3. 跟 AI 说：「按 AGENTS.md 帮我立项一部校园短篇」
+
+详见 [`docs/setup-ai-client.md`](docs/setup-ai-client.md)。
+
+### 路径 B：装 CLI + 填 key 即用（5 分钟）
 
 ```bash
 cd /Users/chen/Desktop/Dev/novel-template
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+
+novel-cli init                                # 交互式向导：选 provider、填 key
+novel-cli doctor                              # 验证配置
+novel-cli new my-first-novel "我的第一部小说"
+novel-cli intake my-first-novel               # 粘贴故事种子，Ctrl+D 提交
+novel-cli prepare my-first-novel              # 生成 World / Chars / Outline / Style
+```
+
+支持 **DeepSeek / 通义 Qwen / 智谱 GLM / Moonshot / OpenAI / Anthropic** 6 个 provider。怎么拿 key：[`docs/setup-llm.md`](docs/setup-llm.md)。
+
+`novel-cli` 当前实装到 Stage 1（Bible 准备）；章节写作 / HITL / 终审 / 交付在 Phase 2-4 补齐。期间想跑完整流水线，**让 AI 客户端按 [`AGENTS.md`](AGENTS.md) 接管即可**。
+
+### 路径 C：纯手工 + AI 辅助
+
+```bash
 scripts/new-novel.sh my-first-novel "我的第一部小说"
 ```
 
@@ -31,6 +63,9 @@ scripts/new-novel.sh my-first-novel "我的第一部小说"
 | 我想… | 看哪 |
 |---|---|
 | 5 分钟上手 | [`docs/getting-started.md`](docs/getting-started.md) |
+| 配 LLM provider + 填 key | [`docs/setup-llm.md`](docs/setup-llm.md) |
+| 在 Cursor / Claude Code 里用 | [`docs/setup-ai-client.md`](docs/setup-ai-client.md) |
+| 用 `novel-cli` | [`runtime/README.md`](runtime/README.md) |
 | 改某样东西（世界 / 角色 / 事件…） | [`docs/authoring/`](docs/authoring/) 按对象分篇 |
 | 拿现成 AI prompt 模板 | [`docs/reference/ai-prompts-cookbook.md`](docs/reference/ai-prompts-cookbook.md) |
 | 查全部规则 | [`docs/reference/rules-catalog.md`](docs/reference/rules-catalog.md) |
@@ -51,6 +86,10 @@ scripts/new-novel.sh my-first-novel "我的第一部小说"
 | B3 | 编排器接口规范 + 参考示例 `examples/short-story-001/` + 测试集 | ✅ 完成 |
 | L0–L2 | 短篇必需规则 / 短篇质量优化 / 长篇基础 + 内容安全 | ✅ 完成 |
 | 文档 | 作者引导手册 `docs/` + 脚手架脚本 `scripts/` | ✅ 完成 |
+| Runtime Phase 1 | `novel-cli` MVP：LLM 抽象 + 6 provider + Stage 0/1 + smoke test | ✅ 完成 |
+| Runtime Phase 2 | 章节拆分 / Beat / Drafting / AI 自检 / HITL | ⏳ 下一阶段 |
+| Runtime Phase 3 | QA 终审 / 交付 | ⏳ 下一阶段 |
+| Runtime Phase 4 | 长篇 longform-continuity-auditor + 窗口扫描 | ⏳ 下一阶段 |
 
 每一批完成后会停下来等待审阅。
 
@@ -60,8 +99,22 @@ scripts/new-novel.sh my-first-novel "我的第一部小说"
 
 ```
 novel-template/
+├─ AGENTS.md                ★ AI 客户端协议（Cursor / Claude Code / Cline 自动读）
+├─ .env.example             ★ 6 个 LLM provider 的 key 占位
+├─ pyproject.toml           novel-cli 包定义
+│
+├─ runtime/                 ★ 可执行运行时：novel-cli（Python）
+│   ├─ cli.py               入口（typer）
+│   ├─ config.py / errors.py / events.py / validators.py / trace.py
+│   ├─ llm/                 6 provider 适配（OpenAI 兼容 + Anthropic 原生）
+│   ├─ agents/              Agent 实装（Phase 1：Stage 0/1）
+│   ├─ stages/              Stage 编排
+│   └─ tests/               smoke test（mock LLM）
+│
 ├─ docs/                    ★ 面向作者的引导手册（入口）
 │   ├─ getting-started.md   5-10 分钟极速上手
+│   ├─ setup-llm.md         6 个 provider 拿 key 详细步骤
+│   ├─ setup-ai-client.md   Cursor / Claude Code / Cline 5 步集成
 │   ├─ authoring/           按对象分篇（world / characters / events / hitl …）
 │   └─ reference/           prompt 集 / 规则索引 / FAQ
 │
