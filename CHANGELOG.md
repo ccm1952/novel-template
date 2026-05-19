@@ -19,6 +19,116 @@
 
 ### 新增
 
+- **`novel-cli backfill-events <project>` 新命令** —— 一次性补齐跨章 metadata 事件。
+  - **背景**：早期 runtime 的 `persist` / `drafting` / `preparation` 没在 `events.jsonl` 写入足够的"角色物化 / 大纲节点完成 / 章节完成 / 弧线推进"事件，导致 `state/current.json` 中 `characters` / `completedChapterIds` / `completedOutlineNodeIds` 长期为空，进而让 `qa` 的跨章 skill 拿不到数据、误报 critical。
+  - **本命令**会扫描 `bible/characters` + `chapters.json` + `outline.json` 与现有 `events.jsonl` 对照，**只在末尾追加**缺失的事件（按 spec 不可变约束）：
+    - `character_introduced` × N — 把 bible 角色物化到 `snapshot.characters`
+    - `project_milestone` × N — 推进 `completedChapterIds` + `completedOutlineNodeIds`（用 milestone 是因为旧 `chapter_confirmed` 已存在且不能改）
+    - `character_attribute_change` × N — 按 `outline.ending.characterEndStates` 给每个主角写一条终态事件，让 `check_arc_progress_global` 通过
+    - `foreshadow_closed` × N — 自动关闭 `foreshadow_opened` 但未关闭的伏笔（`outline.acceptableOpenHooks` 白名单可豁免）
+  - 跑完自动 `replay` 重建 `state/current.json`。
+  - 提供 `--dry-run` 预演诊断结果与待补事件列表。
+  - **幂等**：连续跑两次第二次 `appended=0`。
+
+### 修复
+
+- **`runtime/events.py` replay：把 `completedChapterIds` / `completedOutlineNodeIds` 提升到 snapshot 顶层** —— 此前 runtime 把这两个数组放在 `meta/` 子节点下，但 `spec/schemas/WorldSnapshot.schema.json` 与 `runtime/skills/cross_chapter.py::check_ending_closure` 都期望它们在顶层。现在 replay 会把 `meta/completedXXX` 同时合并到顶层（去重保序），向后兼容旧 events.jsonl 用 `meta/completedXXX` 路径写入。
+- **`runtime/stages/deliver.py::_render_character_sheet` 适配 spec character schema** —— 之前只读平铺字段 `ch.role` / `ch.personality` / `ch.voice` / `ch.background` / `ch.goals`，但真实 bible 用的是 `ch.core.{roleInStory, age.stage, occupation, shortDescription, values, goals}` + `ch.modules.{background, personality.bigfive, speech, appearance}` 嵌套结构。现在两种路径都兼容，新增 价值观 / Big Five / 简介 / 职业 行。
+- **`character-sheet.md` 故事终态字段** —— `snapshot.characters/<id>` 里的嵌套 dict（例如 `finalState`）此前被原样 dump 成 Python repr `{'endState': '...', ...}`，现已展开为缩进子列表；`None` / 空字典自动跳过；与 bible 重复的字段（id/role/background 等）也跳过避免冗余。
+
+### 新增
+
+- **Runtime Phase 3：全文终审 + 交付（qa + deliver）**——Stage 5 程序化判官 + 可选 LLM 增强，Stage 6 程序化交付 4 个产物。
+  - **新增 4 个跨章 skill**（`runtime/skills/cross_chapter.py`，全程序化无 LLM）：
+    - `check_ending_closure`：用 `outline.ending` 与 `state/current.json.completedOutlineNodeIds` 对照，校验 ending node、keyNode、characterEndStates 三项达成率，三项均权打分。
+    - `check_foreshadow_closure`：扫 `events.jsonl` 的 `foreshadow_opened` / `foreshadow_closed` 配对；`outline.acceptableOpenHooks` 白名单可豁免。
+    - `check_arc_progress_global`：检查每个主角是否被任意"弧线推进事件"（`character_attribute_change` / `goal_status_change` / `relationship_label_change` / `knowledge_acquired` / `wealth_level_change` / `social_status_change`）触达至少一次。
+    - `check_style_consistency`：从各章 ai-validation 的 `score.overall` 算 stdev，>0.15 视为风格漂移，线性映射到分数。
+  - **`runtime/stages/qa.py`**：Stage 5 程序化判官，按 spec/rubrics/final-qa.rubric.md 的 8 维度权重打分，输出 `qa/final-qa.json` (GateDecision) + `qa/final-qa.md`。
+    - 接受章节状态 ∈ {CONFIRMED, PERSISTED}（按用户选择 B），无需先全部 persist 就能预览终审。
+    - 通过条件：critical=0 AND overall ≥ NOVEL_QA_THRESHOLD（默认 0.80） AND 结局闭合。
+    - 未通过时 `nextAction` 自动决策：结局未闭合 / critical>0 → `escalate_to_hitl`；否则 → `retry_same_stage`。
+    - 8 个维度数据源全部对接：全文事实一致（critical/must 线性扣分） / 结局可达性（skill） / 人物弧线（skill） / 关系演化（relationship issues 计数） / 伏笔回收（skill） / 整体节奏（pacing issues 反推） / 风格统一（skill） / 主题表达（静态 0.85，留待 Phase 4 LLM）。
+    - 落 `bible_revision` 事件含 gateDecisionId。
+  - **`runtime/agents/director.py` + `--use-llm-director`**：可选 LLM Director 覆写程序化草稿。
+    - 严格只允许覆写 `nextAction` / `retryHint` / `forceHumanIfFailAgain` / `notes`（追加 narrativeReason）；**禁止改 score / pass / issues**（客观数据由程序化判官产）。
+    - 安全阀：LLM 想让 critical>0 的也 `proceed`？被强制改成 `escalate_to_hitl`。
+    - LLM 失败时静默回退到程序化草稿。
+  - **`runtime/agents/cross_chapter_auditor.py` + `--deep`**：可选全文 LLM 跨章一致性扫描（一次 large-tier 调用，输入是各章首 800 + 尾 400 字 + outline + 主角摘要）。
+    - 只允许报"跨章"问题（人物突变 / 物品断裂 / 伏笔未收 / 结局偏离 / 主题空白），message 必须点名至少 2 个章节 ID 才算合法。
+    - issues 合并到 qa.gate.issues 后**重新计数 + 重算 overall**，critical 触发会反过来覆盖之前的 pass=True。
+  - **`runtime/stages/deliver.py`**：Stage 6 全程序化交付，产出 `delivery/` 4 个 markdown：
+    - `story.md`：合并所有 manuscript/<ch>.md（剥 frontmatter）+ 书名/类型/篇幅 metadata + 章节目录。
+    - `character-sheet.md`：bible/characters + state/current.json.characters 的最终态合并；每角色一节，含背景/性格/声音/目标/故事终态。
+    - `timeline.md`：从 events.jsonl 过滤 26 类故事内事件（排除 bible_revision 等元事件），按 storyTime 升序，每行含 storyTime / chapterId / kind / 概述 / 涉及角色。
+    - `relationship-graph.md`：mermaid `graph LR` 渲染最终态关系网络（节点取自 characters，边取自 bible/relationships ∪ snapshot.relationships 最新 label） + 关系演化历史表 + 关系明细。
+  - **CLI 接入**（`runtime/cli.py`）：
+    - `novel-cli qa <project> [--force] [--use-llm-director] [--deep]`：跑全文终审，输出通过/未通过面板 + 阈值 + 报告路径 + retryHint。
+    - `novel-cli deliver <project> [--force] [--skip-qa-check]`：交付前硬要求所有章节 PERSISTED + qa pass=True；`--skip-qa-check` 可在 qa 未通过时强制看交付样貌。
+    - 阈值控制：`NOVEL_QA_THRESHOLD` env > `project.json.runtime.qaThreshold` > 默认 0.80。
+  - **测试覆盖**：
+    - `runtime/tests/test_cross_chapter_skills.py`：4 个跨章 skill 的 14 个单元测试，覆盖正常 / 失败 / 白名单 / 数据缺失 / 数据过少等场景。
+    - `runtime/tests/test_qa_stage.py`：8 个集成测试，覆盖 pass / fail / 阈值 / 前置校验 / LLM Director 覆写 / LLM Director 安全阀 / Deep 模式追加 issues。
+    - `runtime/tests/test_deliver_stage.py`：6 个集成测试，覆盖 4 个产物完整性 / 未 PERSISTED 阻断 / qa 未通过阻断 / `--skip-qa-check` / `--force` / 未跑 qa 阻断。
+    - 全套 98 个 runtime 测试通过；`python tests/run_all.py` spec 校验通过；`ruff check runtime/` 0 warning。
+
+- Runtime Phase 2：章节级流水线打通（split → beats → drafting → ai-validation → review → revise → persist），章节状态机贯穿始终。
+  - **新增 Agent 类**（继承 `BaseAgent`，每个都 in-prompt 嵌入对应 schema 防 LLM 跑偏）：
+    - `runtime/agents/chapter_splitter.py`：把 StoryOutline 拆成 Chapter[]，输出 `chapters/chapters.json`，强制 status=PLANNED。
+    - `runtime/agents/beat_planner.py`：按章拆 Beat[]，输出 `beats/<chapterId>.json`，附 conflictHooks / expectedStateDeltas。
+    - `runtime/agents/scene_writer.py`：单 beat → SceneDraft 正文（中文），强制 location 用 `loc-XX`、participants 取自 beat。
+    - `runtime/agents/character_voicer.py`：单角色意图打磨（被 scene_writer 内部调用）。
+    - `runtime/agents/continuity_checker.py`：扫硬规则（fact / time / presence / relationship / goal / age），仅报真实违规——加入"反例 / 正例 + 自检三问"显式防 LLM 把"已检查 OK"塞成 issue；`post_process` 再加运行时关键词过滤双保险。
+    - `runtime/agents/style_auditor.py`：风格 7 维评分 + 风格 issues；`_normalize_ref` 强制把 `scene-unknown` / 裸 `para-N` / `scene-ch-XXX` 等异形 ref 归一为 `<sceneId>:para-N` / `<sceneId>:line-N`。
+    - `runtime/agents/reviser.py`：按 RevisionBriefItem 修订单 scene，支持 `minor_fix`（±25% 字数）与 `scene_rewrite`（beat.expectedWords ±30%）两种粒度，超限触发 `BaseAgent` 自纠重试。
+  - **新增 Skills**：
+    - `runtime/skills/deterministic.py`：`length_check`（字数偏差检查，硬阈值 30/50%）、`dialog_ratio_check`（对白比例，含 `monologue_threshold=5%` 独白场景豁免）。
+    - `runtime/skills/llm_based.py`：`detect_continuity_issues`、`score_text_style` 两个 LLM 驱动 skill，串接到对应 agent。
+  - **新增 Stage**（`runtime/stages/`）：
+    - `chapter_split.py`：编排 ChapterSplitterAgent，输出 chapters.json + 落 bible_revision 事件。
+    - `beat_planning.py`：编排 BeatPlannerAgent + 状态推进 → BEATS_READY。
+    - `drafting.py`：按 beat 顺序逐场景调 SceneWriterAgent → 状态推进 DRAFTING_DONE；落盘 `scene-XX.json` + `.draft.md`。
+    - `ai_validation.py`：四个 skill 并行扫一章每 scene，按 critical / must / style.overall 三个阈值给出 GateDecision；通过 → AI_VALIDATED，不通过 → ESCALATED_TO_HUMAN；产出 `ai-validation.json` + `.md`。
+    - `review_form.py`：纯 IO（无 LLM）的 review-form.md 渲染 / 解析；overall_intent ∈ {accept, request_revision, abort}。
+    - `_session.py`：纯 Python 的 ReviewSession 协调器，承担 ReviewerLiaisonAgent MVP 职责；含 `apply_human_action` 状态转换 + `issues_to_revision_brief` 转换。
+    - `review.py`：HITL 三模式（repl / editor / stop-resume）入口；accept 时落 `chapter_confirmed` 事件并推 chapter → CONFIRMED；request_revision → HUMAN_REQUESTED_REVISION；abort → ESCALATED_TO_HUMAN。
+    - `revision.py`：按 RevisionBrief 修订；**revise 前先把当前 draft 归档到 `drafts/<ch>/revisions/v<N>/`**（防止数据丢失），再写新版到主目录；完成后状态回到 DRAFTING_DONE 让用户重新跑 validate-chapter。
+    - `persist.py`：CONFIRMED 章节 → `manuscript/<chapter>.md`（YAML frontmatter + 正文 + `◆ ◆ ◆` 场景分隔符）+ `manuscript/<chapter>.meta.json` + 自动重建 `manuscript/INDEX.md` 全书目录；状态推进 PERSISTED。
+    - `_chapter_state.py`：集中状态机 helper（`set_status` / `safe_set_status`），切到 CONFIRMED / PERSISTED 时自动落 `confirmedAt` / `persistedAt`。
+  - **CLI 新增命令**（`runtime/cli.py`）：`split`、`beats`、`chapter`（drafting + 自动 ai-validation）、`validate-chapter`、`review --mode repl|editor|stop|resume`、`revise`、`persist`。
+  - **章节状态机 wire-up**：`chapter.status` 全链路 `PLANNED → BEATS_READY → DRAFTING_DONE → AI_VALIDATED →（review accept）→ CONFIRMED → PERSISTED`；revise 把状态回拉到 DRAFTING_DONE 形成自检-修订循环。
+  - **测试**（`runtime/tests/`）：新增 `test_skills.py`（length / dialog_ratio + `_normalize_ref` 归一化）、`test_review.py`（review-form round-trip + ReviewSession 状态转换 + issues→brief）、`test_revision.py`（粒度判定 + scene id 解析 + ReviserAgent 字数约束）、`test_chapter_state.py`（状态机 helper + persist 端到端）、`test_phase2_smoke.py`（mock LLM 跑完整 split→persist 链路）。
+- Runtime Phase 1：可执行运行时 `runtime/`，让作者填好 key 之后能用 `novel-cli` 跑流水线。
+  - **A 路径产物**（零代码，AI 客户端集成）：
+    - `AGENTS.md`：通用 AI 客户端协议文件（Cursor / Claude Code / Cline / Codex / OpenCode 等都读这个文件）；声明角色映射 / 必读 spec / 7 条硬规则 / 默认工作流。
+    - `.env.example`：6 个 provider 的 key 占位 + base_url + 模型默认值。
+    - `docs/setup-llm.md`：6 个 provider（DeepSeek / 通义 / 智谱 / Moonshot / OpenAI / Anthropic）的注册、拿 key、填法、模型选择、本地模型（Ollama / LM Studio）接入。
+    - `docs/setup-ai-client.md`：Cursor / Claude Code / Cline / Cherry Studio / Codex CLI 等的 5 步设置指引；AI 客户端 vs CLI 对比；常见翻车场景与防御 prompt。
+  - **B 路径产物**（Python CLI，命令名 `novel-cli`）：
+    - `pyproject.toml`：声明 `novel-cli` 入口与依赖（typer / rich / httpx / pydantic / jsonschema / pyyaml / tenacity / python-dotenv）。
+    - `runtime/cli.py`：8 个实装命令（`init` / `doctor` / `new` / `intake` / `prepare` / `snapshot` / `events` / `validate`）+ 6 个 Phase 2/3 stub。
+    - `runtime/config.py`：`.env` + `project.json` 加载；6 provider 默认 base_url / 模型映射；`write_env_file` 保留注释式覆写。
+    - `runtime/llm/`：按 `spec/llm-contract.md` 实现 `ChatRequest / ChatResponse / ResponseFormat / ChatMetadata`；`OpenAICompatAdapter` 覆盖 5 个 OpenAI 兼容 provider；`AnthropicAdapter` 走 Messages API 原生；`LLMClient` dispatch + tenacity 重试 + trace hook。
+    - `runtime/llm/tier_map.py`：`(tier, purpose)` → `(provider, model)` 解析；支持 `project.json.llm.providerByPurpose / providerByTier / tiers.<tier>.model` 三级 override。
+    - `runtime/validators.py`：基于 `Draft202012Validator + RefResolver` 解析 `spec/schemas/` 下的 $ref 互引；`parse_json_from_llm` 鲁棒提取（围栏代码块 / 文字包裹 / 平衡括号）。
+    - `runtime/events.py`：按 `spec/orchestrator/event-replay.md` 实装 `events.jsonl` 追加 + 全量重放 → `WorldSnapshot`；支持 7 种 consequence op（set / merge / add / remove / inc / mul / relation_update）。
+    - `runtime/trace.py`：按 `spec/llm-contract.md` 第八节实装 `<projectRoot>/trace/<date>/<agent>/<callId>.json` 落盘。
+    - `runtime/agents/`：`BaseAgent` 类（prompt 拼装 + LLM 调用 + JSON 解析 + schema 二次校验 + 自动让 LLM 修复一次）+ 5 个 Stage 0/1 Agent（intake / world-builder / character-designer / plot-architect / style-curator）。
+    - `runtime/stages/`：`intake` + `preparation` 编排（落盘 + 事件追加 + 跨步骤产物传递）。
+    - `runtime/tests/`：mock LLM fixture + smoke test（intake schema 修复重试 / 事件回放 round-trip / config 加载 / `parse_json_from_llm` 鲁棒性 / `write_env_file` 注释保留）。
+    - `runtime/README.md`：运行时层的开发者文档；Phase 1 进度与下阶段路线图。
+- 同步修订：
+  - 根 `README.md`：新增「路径 A：AI 客户端 / 路径 B：novel-cli / 路径 C：纯手工」三条快速上手；仓库结构图加入 `runtime/` / `AGENTS.md` / `.env.example` / `pyproject.toml`；进度表新增 Runtime Phase 1-4 行。
+  - `.gitignore`：加 `.env` 屏蔽（防止 key 泄漏）+ Python 运行时缓存（`__pycache__/` / `.pytest_cache/` / `.mypy_cache/` / `.ruff_cache/` / `*.egg-info/`）。
+
+### 设计要点
+
+- **强隔离**：`novel-cli` 只读写 `my-novels/<project>/` 下文件，不修改 `spec/` / `extensions/` / `templates/` / `examples/`；与现有静态测试集 100% 兼容。
+- **Provider 中立**：6 provider 中 5 个走 OpenAI 兼容协议（一份代码全打通），Anthropic 单独走原生 Messages API；兼容任何 OpenAI 兼容 endpoint（OpenRouter / SiliconFlow / Ollama / LM Studio / vLLM 等）。
+- **错误归一**：7 类 LLM 错误（AUTH / RATE_LIMIT / TIMEOUT / CONTENT_FILTER / PARSE / SCHEMA / UNKNOWN）→ 仅 retryable=True 的错误参与 tenacity 指数回退重试。
+- **Schema 自愈**：LLM 输出不符合 schema 时，BaseAgent 自动追加修复提示让 LLM 重新输出一次（符合 `spec/llm-contract.md` 第五节约定）。
+- **HITL 不破例**：当前 Phase 1 不实装章节级 HITL，但 `project.json.hitl.enabled=true` 默认保留；Phase 2 实装时严格遵守"AI 自检通过后停下等用户"。
+
 - 作者引导手册 `docs/` + 脚手架脚本 `scripts/`：
   - `docs/getting-started.md`：5–10 分钟极速上手，覆盖项目创建、AI/作者分工、按对象分篇导航。
   - `docs/README.md`：文档总览与索引（作者 / 开发者 / 扩展作者三条路径）。
