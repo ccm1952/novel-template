@@ -62,6 +62,15 @@ def run(
             if c.get("id") in pids:
                 relevant_chars.append(c)
 
+    # 关系档案：单文件 relationships.json（preparation 阶段产出）
+    rel_path = bible / "relationships.json"
+    all_relationships: list[dict[str, Any]] = []
+    if rel_path.exists():
+        try:
+            all_relationships = json.loads(rel_path.read_text(encoding="utf-8")) or []
+        except (OSError, json.JSONDecodeError):
+            all_relationships = []
+
     snapshot = materialize_current_snapshot(project.project_root)
 
     drafts_dir = project.project_root / "drafts" / chapter_id
@@ -80,6 +89,12 @@ def run(
         # 只挑本 beat 的在场角色给 SceneWriter（控制 prompt 体积）
         beat_pids = set(beat.get("participantIds", []))
         beat_chars = [c for c in relevant_chars if c.get("id") in beat_pids]
+        # 关系也按 beat 在场角色过滤：from 或 to 中任一在 beat_pids 即视为相关。
+        # SceneWriter 写 exitState.relationshipDeltas 时只能从这里选 relationshipId。
+        beat_relationships = [
+            r for r in all_relationships
+            if r.get("from") in beat_pids or r.get("to") in beat_pids
+        ]
 
         ctx = AgentContext(
             project=project, global_config=global_config, llm=llm,
@@ -89,6 +104,7 @@ def run(
                 "worldSetting": world_setting,
                 "styleProfile": style,
                 "relevantCharacters": beat_chars,
+                "relevantRelationships": beat_relationships,
                 "styleExamples": [],  # MVP：暂不接 retrieve_style_examples
             },
         )
@@ -102,20 +118,40 @@ def run(
         # 写人读 markdown
         out_md.write_text(_to_markdown(draft), encoding="utf-8")
 
+        # A 路径 3.3：把 scene 物化进 WorldSnapshot。每个 scene append 一条 scene_confirmed，
+        # consequences 来自 draft.exitState（characterEmotions → merge 到角色 emotionalState；
+        # relationshipDeltas → relation_update 到 relationships/<id>）。LLM 没填或填错的
+        # 条目会被 _build_consequences_from_exit_state 静默过滤，draft 本身仍照常落盘。
+        consequences = _build_consequences_from_exit_state(
+            draft.get("exitState"),
+            beat_participant_ids=beat_pids,
+            valid_relationship_ids={r["id"] for r in beat_relationships if r.get("id")},
+        )
+        scene_participants = list(draft.get("participants") or beat.get("participantIds") or [])
+        scene_location = draft.get("location") or beat.get("location")
+        scene_summary = (
+            beat.get("title")
+            or beat.get("purpose")
+            or f"{chapter_id} / {draft.get('id')}"
+        )[:200]
         append_event(
             project.project_root,
-            kind="bible_revision",
+            kind="scene_confirmed",
             project_id=project.id,
-            summary=f"Drafting：{chapter_id} / {draft.get('id')} 草稿完成（{draft.get('wordCount', 0)} 字）",
+            summary=scene_summary,
             story_time=beat.get("storyTime", "INIT"),
+            consequences=consequences,
             source_refs={
                 "agentId": "scene-writer",
                 "stageId": "drafting",
                 "chapterId": chapter_id,
                 "beatId": beat.get("id"),
                 "sceneId": draft.get("id"),
+                "draftVersion": draft.get("draftVersion", 1),
             },
-            tags=["draft", chapter_id, draft.get("id", "")],
+            participants=scene_participants,
+            location=scene_location,
+            tags=["scene_confirmed", chapter_id, draft.get("id", "")],
         )
         written.append(draft)
 
@@ -127,6 +163,75 @@ def run(
 
 
 # ─── helpers ─────────────────────────────────────────────────
+
+_EMOTION_FIELDS = ("mood", "stress", "energy")
+_RELATIONSHIP_METRIC_FIELDS = (
+    "trust", "affection", "respect", "dependency", "rivalry", "intimacy",
+)
+
+
+def _build_consequences_from_exit_state(
+    exit_state: dict[str, Any] | None,
+    *,
+    beat_participant_ids: set[str],
+    valid_relationship_ids: set[str],
+) -> list[dict[str, Any]]:
+    """SceneDraft.exitState → scene_confirmed.consequences。
+
+    设计取舍：
+    - drafting 不强校验 LLM 语义。characterId 不在 beat.participantIds、
+      relationshipId 不在 bible/relationships 中的条目，**静默过滤**——
+      正文 body 才是主线，事件物化是 best-effort，不能因为 LLM 顺手编了个
+      不存在的关系 id 就让整章 drafting 失败。
+    - emotion 用 `merge` op：mood/stress/energy 累加覆盖角色 core.emotionalState。
+    - relationship 用 `relation_update` op：value 是 metrics delta，
+      events.py 会累加并 clip 到合法区间。
+    - 空 exit_state（缺失 / 空对象 / 数组全空）合法，返回 []。
+    """
+    if not isinstance(exit_state, dict):
+        return []
+    out: list[dict[str, Any]] = []
+
+    for ce in exit_state.get("characterEmotions") or []:
+        if not isinstance(ce, dict):
+            continue
+        cid = ce.get("characterId")
+        if not cid or cid not in beat_participant_ids:
+            continue
+        emo = {k: ce[k] for k in _EMOTION_FIELDS if ce.get(k) is not None}
+        if not emo:
+            continue
+        cons: dict[str, Any] = {
+            "op": "merge",
+            "path": f"characters/{cid}/core/emotionalState",
+            "value": emo,
+        }
+        if note := ce.get("note"):
+            cons["note"] = note
+        out.append(cons)
+
+    for rd in exit_state.get("relationshipDeltas") or []:
+        if not isinstance(rd, dict):
+            continue
+        rid = rd.get("relationshipId")
+        if not rid or rid not in valid_relationship_ids:
+            continue
+        metrics = {
+            k: rd[k] for k in _RELATIONSHIP_METRIC_FIELDS
+            if rd.get(k) is not None and rd.get(k) != 0
+        }
+        if not metrics:
+            continue
+        cons = {
+            "op": "relation_update",
+            "path": f"relationships/{rid}",
+            "value": metrics,
+        }
+        if note := rd.get("note"):
+            cons["note"] = note
+        out.append(cons)
+
+    return out
 
 
 def _default_scene_id(chapter_id: str, beat_index: int) -> str:
