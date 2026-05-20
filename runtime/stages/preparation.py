@@ -89,6 +89,37 @@ def run(
                 )
         write_json(rel_path, {"items": relationships})
 
+        # A 路径根治：每个角色 append 一条 character_introduced，把 core+modules 物化进 snapshot。
+        # 仅在真正跑了 CharacterDesigner 的分支发（skip 分支不发，避免重复）。
+        # 重跑 prepare 时 LLM 会生成新 ID 的角色，事件会再 append 一组（append-only 合规）。
+        for c in characters:
+            cid = c["id"]
+            append_event(
+                project.project_root,
+                kind="character_introduced",
+                project_id=project.id,
+                summary=f"角色 `{c.get('name', cid)}` 入场（{cid}）。",
+                story_time="INIT",
+                consequences=[{
+                    "op": "merge",
+                    "path": f"characters/{cid}",
+                    "value": {
+                        "id": cid,
+                        "name": c.get("name", cid),
+                        "core": c.get("core") or {},
+                        "modules": c.get("modules") or {},
+                        "tags": c.get("tags") or [],
+                    },
+                }],
+                source_refs={
+                    "characterId": cid,
+                    "agentId": "character-designer",
+                    "stageId": "preparation",
+                },
+                participants=[cid],
+                tags=["character_introduced", "bible"],
+            )
+
         append_event(project.project_root, kind="bible_revision", project_id=project.id,
                      summary=f"Preparation：生成 {len(characters)} 位角色 + {len(relationships)} 条关系",
                      story_time="INIT",
