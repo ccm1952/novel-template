@@ -45,7 +45,7 @@ from typing import Any
 from ..agents import AgentContext
 from ..config import GlobalConfig, ProjectConfig
 from ..errors import LLMError, LLMSchemaError, StageError
-from ..events import append_event
+from ..events import append_event, materialize_current_snapshot
 from ..llm import LLMClient
 from ..skills import (
     check_arc_progress_global,
@@ -97,9 +97,10 @@ def run(
     bible = project.project_root / "bible"
     outline = _read_json_if_exists(bible / "outline.json", {})
     characters = _load_characters(bible / "characters")
-    current_snap = _read_json_if_exists(
-        project.project_root / "state" / "current.json", {}
-    )
+    # 强制 re-materialize：上游 stage（review accept / persist 等）append 事件后
+    # 不会同步写 state/current.json，直接读容易拿到滞后版本，导致跨章 skill
+    # （ending closure / arc progress）误判。此处显式重建一次。
+    current_snap = materialize_current_snapshot(project.project_root)
     events = _read_events(project.project_root / "state" / "events.jsonl")
 
     # 每章 ai-validation 报告（不强制要求全有；缺的章节不计入风格统一）
