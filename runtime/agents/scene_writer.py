@@ -35,6 +35,9 @@ class SceneWriterAgent(BaseAgent):
         base["worldSnapshot"] = json.dumps(ex.get("worldSnapshot", {}), ensure_ascii=False, indent=2)
         base["styleProfile"] = json.dumps(ex.get("styleProfile", {}), ensure_ascii=False, indent=2)
         base["relevantCharacters"] = json.dumps(ex.get("relevantCharacters", []), ensure_ascii=False, indent=2)
+        # 注入与 beat 在场角色相关的 Relationship 列表（drafting 已按 beat.participantIds 过滤）。
+        # LLM 输出 exitState.relationshipDeltas[].relationshipId 时必须从这里选。
+        base["relevantRelationships"] = json.dumps(ex.get("relevantRelationships", []), ensure_ascii=False, indent=2)
         base["intents"] = "（请在生成 SceneDraft.intents 字段时自行构思每位在场角色的 intent；MVP 不单独调用 CharacterVoicer。）"
         base["styleExamples"] = json.dumps(ex.get("styleExamples", []), ensure_ascii=False, indent=2)
         return base
@@ -51,6 +54,10 @@ class SceneWriterAgent(BaseAgent):
         beat_pids = beat.get("participantIds", [])
         beat_loc = beat.get("location", "")
 
+        # 把可用的 relationship id 罗列出来，避免 LLM 在 exitState.relationshipDeltas 里臆造。
+        relevant_rels = self.ctx.extra.get("relevantRelationships", []) or []
+        rel_ids = [r.get("id") for r in relevant_rels if r.get("id")]
+
         extra_directive = (
             "\n\n# 本场景的硬约束（在 schema 之外的额外要求）\n\n"
             f"- `chapterId` 必须等于 `{beat.get('chapterId','')}`；\n"
@@ -63,7 +70,11 @@ class SceneWriterAgent(BaseAgent):
             "- `draftVersion` 必须为 `1`；\n"
             "- `body` 是完整中文正文，约 beat.expectedWords ±30%；\n"
             "- 必须包含 `intents` 数组：每位 beat 在场角色一项，含 `characterId`、`actionSummary` 必填；\n"
-            "- `id` 命名约定：`scene-<chapterId 后半段>-<beat.index 两位数字>`，例如 beat-ch-ep01-01 → `scene-ep01-01`。"
+            "- `id` 命名约定：`scene-<chapterId 后半段>-<beat.index 两位数字>`，例如 beat-ch-ep01-01 → `scene-ep01-01`；\n"
+            f"- `exitState.characterEmotions[].characterId` 必须从 beat.participantIds 中选：`{beat_pids}`；\n"
+            f"- `exitState.relationshipDeltas[].relationshipId` 必须从下面列表中选（无可选时该数组留空）：`{rel_ids}`；\n"
+            "- `exitState` 字段表达本场景结束后角色情绪与关系的变化，是 drafting stage 写 scene_confirmed.consequences 的依据。"
+            "数值过大会被 schema 拒绝（情绪 stress/energy ∈ [0,1]，关系 delta ∈ [-0.5,0.5]）；无变化时整段省略或留空数组皆可。"
         )
         return (text + extra_directive).strip()
 
