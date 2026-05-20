@@ -267,6 +267,37 @@ def test_phase2_full_chain_state_machine(
     assert "ch-001" in (cc.get("participants") or []), f"chapter_confirmed.participants 缺 ch-001：{cc.get('participants')}"
     assert "milestone" in (cc.get("tags") or []), f"chapter_confirmed.tags 缺 milestone：{cc.get('tags')}"
 
+    # A 路径根治 3.3：drafting 应该发 scene_confirmed（不再是 bible_revision），
+    # 每个 scene 一条，consequences 来自 SceneDraft.exitState 物化。
+    sc_events = [e for e in events if e["kind"] == "scene_confirmed"]
+    assert len(sc_events) == 2, f"应有 2 条 scene_confirmed（每个 scene 一条），实际：{len(sc_events)}"
+    # 旧逻辑发的 bible_revision 已经被 scene_confirmed 替换，drafting 阶段不再发 bible_revision
+    drafting_bible_rev = [
+        e for e in events
+        if e["kind"] == "bible_revision"
+        and (e.get("sourceRefs") or {}).get("stageId") == "drafting"
+    ]
+    assert not drafting_bible_rev, f"drafting 阶段不该再发 bible_revision：{drafting_bible_rev}"
+    # 每条 scene_confirmed 字段齐全
+    for sc in sc_events:
+        srefs = sc.get("sourceRefs") or {}
+        assert srefs.get("chapterId") == "ch-ep01"
+        assert srefs.get("sceneId", "").startswith("scene-ep01-")
+        assert srefs.get("beatId", "").startswith("beat-ch-ep01-")
+        assert srefs.get("draftVersion") == 1
+        assert srefs.get("agentId") == "scene-writer"
+        assert srefs.get("stageId") == "drafting"
+        assert sc.get("location") == "loc-classroom"
+        assert "ch-001" in (sc.get("participants") or [])
+        # exitState.characterEmotions[ch-001].mood → merge 到 characters/ch-001/core/emotionalState
+        emo_cons = [
+            c for c in (sc.get("consequences") or [])
+            if c.get("op") == "merge"
+            and c.get("path") == "characters/ch-001/core/emotionalState"
+        ]
+        assert emo_cons, f"scene_confirmed 缺 emotion consequence：{sc.get('consequences')}"
+        assert emo_cons[0]["value"].get("mood") == "紧张"
+
 
 # ─── helpers ─────────────────────────────────────────────────
 
@@ -293,13 +324,18 @@ def _make_beat(chapter_id: str, idx: int, summary: str, expected: int) -> dict:
 
 
 def _make_scene_payload(scene_id: str, chapter_id: str, beat_id: str,
-                         body: str, word_count: int) -> dict:
+                         body: str, word_count: int,
+                         exit_state: dict | None = None) -> dict:
     """构造一个最小合规 SceneDraft。
 
     严格按 SceneDraft.schema.json：required=id/projectId/chapterId/beatId/draftVersion/status/body/generatedAt，
     additionalProperties=false；location 必须 ^loc-；generatedBy.tier ∈ small/medium/large。
+
+    A 路径 3.3：默认带一个最小 exitState（ch-001 mood 变化），让 drafting 的
+    scene_confirmed 至少有一条 consequences，端到端验证物化路径。
+    传 exit_state={} 可显式抹掉；传 None 用默认；传 dict 用自定义。
     """
-    return {
+    payload = {
         "id": scene_id,
         "projectId": "test",
         "chapterId": chapter_id,
@@ -315,6 +351,16 @@ def _make_scene_payload(scene_id: str, chapter_id: str, beat_id: str,
         "generatedBy": {"agentId": "scene-writer", "tier": "medium"},
         "generatedAt": "2026-05-15T10:00:00Z",
     }
+    if exit_state is None:
+        exit_state = {
+            "characterEmotions": [
+                {"characterId": "ch-001", "mood": "紧张", "stress": 0.6,
+                 "note": "新环境"},
+            ],
+        }
+    if exit_state:
+        payload["exitState"] = exit_state
+    return payload
 
 
 def _make_style_payload(scene_id: str) -> dict:
