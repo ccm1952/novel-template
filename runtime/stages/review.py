@@ -72,6 +72,100 @@ def _reviews_dir(project: ProjectConfig, chapter_id: str) -> Path:
     return p
 
 
+# ─── 弧线推进事件（结局章 accept 触发）─────────────────────────
+
+
+def _emit_arc_events_if_ending(
+    *,
+    project: ProjectConfig,
+    chapter_id: str,
+    chapter_obj: dict[str, Any],
+    session_id: str,
+    author: str,
+) -> int:
+    """若本章是「结局章」，按 outline.ending.characterEndStates 给每个在场主角发一条
+    character_attribute_change，物化 characters/<cid>/finalState。
+
+    判定「结局章」= chapter.outlineNodeIds 含 outline.ending.nodeId。
+
+    与 backfill-stage 行为对称（同 kind、同 consequences 结构、同 sourceRefs.characterId
+    入口）；backfill 的 arc_progress 判定按 sourceRefs.characterId 在 arc_kinds 里
+    出现过即视为已物化，因此 review 发了之后 backfill 会幂等跳过。
+
+    Returns: emit 的事件条数（0 = 非结局章 / outline.ending 缺失 / 无匹配角色）。
+    """
+    outline_path = project.project_root / "bible" / "outline.json"
+    if not outline_path.exists():
+        return 0
+    try:
+        outline = json.loads(outline_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return 0
+
+    ending = outline.get("ending") or {}
+    ending_node_id = ending.get("nodeId")
+    end_states = ending.get("characterEndStates") or []
+    if not ending_node_id or not end_states:
+        return 0
+
+    chapter_node_ids = set(chapter_obj.get("outlineNodeIds") or [])
+    if ending_node_id not in chapter_node_ids:
+        return 0
+
+    participant_ids = set(chapter_obj.get("participantIds") or [])
+    char_path = project.project_root / "bible" / "characters"
+    name_by_id: dict[str, str] = {}
+    if char_path.exists():
+        for f in char_path.glob("ch-*.json"):
+            try:
+                c = json.loads(f.read_text(encoding="utf-8"))
+                cid = c.get("id")
+                if cid:
+                    name_by_id[cid] = c.get("name") or cid
+            except json.JSONDecodeError:
+                continue
+
+    emitted = 0
+    for es in end_states:
+        cid = es.get("characterId")
+        if not cid or cid not in participant_ids:
+            # D1：只对结局章 participants 中的角色发；其余让 backfill 兜底
+            continue
+        end_desc = es.get("endState") or "（无 ending 描述）"
+        goal_status = es.get("primaryGoalStatus")
+        wealth_level = es.get("wealthLevel")
+        value: dict[str, Any] = {"endState": end_desc[:512]}
+        if goal_status is not None:
+            value["primaryGoalStatus"] = goal_status
+        if wealth_level is not None:
+            value["wealthLevel"] = wealth_level
+        consequences = [
+            {"op": "merge", "path": f"characters/{cid}/finalState", "value": value},
+        ]
+        append_event(
+            project.project_root,
+            kind="character_attribute_change",
+            project_id=project.id,
+            summary=(
+                f"弧线终态：角色 `{name_by_id.get(cid, cid)}` 在 `{chapter_id}` 达到结局态："
+                f"{end_desc[:80]}{'…' if len(end_desc) > 80 else ''}"
+            ),
+            story_time=chapter_obj.get("storyTimeEnd") or "INIT",
+            consequences=consequences,
+            source_refs={
+                "agentId": "reviewer-liaison",
+                "stageId": "hitl",
+                "chapterId": chapter_id,
+                "characterId": cid,
+                "reviewSessionId": session_id,
+            },
+            participants=[cid],
+            tags=["arc-progress", "ending", chapter_id],
+        )
+        emitted += 1
+    return emitted
+
+
 # ─── 完成态：把 (intent, note) → session/brief 落盘 ──────────
 
 
@@ -177,6 +271,16 @@ def _finalize(
             },
             participants=participant_ids,
             tags=["chapter_confirmed", chapter_id, "milestone"],
+        )
+        # 3.4：结局章 accept 自动 emit 弧线终态事件（character_attribute_change × N）
+        # 让 qa 的 check_arc_progress_global 拿到推进证据；非结局章 / outline.ending
+        # 缺失时静默跳过，回退给 backfill-events 兜底。
+        _emit_arc_events_if_ending(
+            project=project,
+            chapter_id=chapter_id,
+            chapter_obj=chapter_obj,
+            session_id=session["id"],
+            author=author,
         )
     elif kind == "request_revision":
         cs.safe_set_status(
