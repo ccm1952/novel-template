@@ -144,6 +144,60 @@
     "notes": {
       "type": "string",
       "maxLength": 1024
+    },
+    "exitState": {
+      "type": "object",
+      "description": "场景结束后产生的状态变化。drafting stage 会把它转成 scene_confirmed.consequences，让 WorldSnapshot 物化角色情绪/关系变化。可省略或空对象表示无显著变化。所有字段都是可选的——LLM 没把握就别填，drafting 不会强校验。",
+      "additionalProperties": false,
+      "properties": {
+        "characterEmotions": {
+          "type": "array",
+          "description": "在场角色的出场情绪。建议为每位 participants 输出一项；无显著变化的角色可省略。drafting 会 merge 到 characters/<id>/core/emotionalState；characterId 不在 participants 内的条目会被静默过滤。",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["characterId"],
+            "properties": {
+              "characterId": {
+                "type": "string",
+                "pattern": "^ch-[a-zA-Z0-9_-]{1,64}$"
+              },
+              "mood": {
+                "type": "string",
+                "description": "主要情绪标签（中文），如「平静」「焦躁」",
+                "maxLength": 32
+              },
+              "stress": { "type": "number", "minimum": 0, "maximum": 1 },
+              "energy": { "type": "number", "minimum": 0, "maximum": 1 },
+              "note": { "type": "string", "maxLength": 256 }
+            }
+          },
+          "maxItems": 32
+        },
+        "relationshipDeltas": {
+          "type": "array",
+          "description": "场景中关系演变。这里写的是 delta（增量），drafting 会用 relation_update op 累加到 relationships/<relationshipId>。relationshipId 必须来自 prompt 中 relevantRelationships[].id；A→B 与 B→A 是两条独立条目（关系是有向的）。",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["relationshipId"],
+            "properties": {
+              "relationshipId": {
+                "type": "string",
+                "pattern": "^rel-[a-zA-Z0-9_-]{1,64}$"
+              },
+              "trust": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
+              "affection": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
+              "respect": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
+              "dependency": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
+              "rivalry": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
+              "intimacy": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
+              "note": { "type": "string", "maxLength": 256 }
+            }
+          },
+          "maxItems": 32
+        }
+      }
     }
   }
 }
