@@ -256,6 +256,17 @@ def test_phase2_full_chain_state_machine(
     # 必须包含人工确认事件
     assert "chapter_confirmed" in kinds, f"events 缺 chapter_confirmed：{kinds}"
 
+    # A 路径根治：chapter_confirmed 必须带 consequences（顶层 path），让跨章 skill 不靠 backfill 兜底
+    cc_events = [e for e in events if e["kind"] == "chapter_confirmed"]
+    assert cc_events, "缺 chapter_confirmed"
+    cc = cc_events[-1]
+    add_ops = [(c.get("path"), c.get("value")) for c in (cc.get("consequences") or []) if c.get("op") == "add"]
+    assert ("completedChapterIds", "ch-ep01") in add_ops, f"chapter_confirmed.consequences 缺 completedChapterIds add：{add_ops}"
+    assert ("completedOutlineNodeIds", "node-1") in add_ops, f"chapter_confirmed.consequences 缺 completedOutlineNodeIds add：{add_ops}"
+    assert cc.get("storyTime") == "2010-09-01T18:00:00", f"chapter_confirmed.storyTime 应为 chapter.storyTimeEnd：{cc.get('storyTime')}"
+    assert "ch-001" in (cc.get("participants") or []), f"chapter_confirmed.participants 缺 ch-001：{cc.get('participants')}"
+    assert "milestone" in (cc.get("tags") or []), f"chapter_confirmed.tags 缺 milestone：{cc.get('tags')}"
+
 
 # ─── helpers ─────────────────────────────────────────────────
 

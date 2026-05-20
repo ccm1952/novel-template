@@ -149,20 +149,34 @@ def _finalize(
             project.project_root, chapter_id, "CONFIRMED",
             review_session_id=session["id"],
         )
-        # spec/schemas/Event.schema.json 里有专门的 chapter_confirmed kind，正好用上
+        # spec/schemas/Event.schema.json 里有专门的 chapter_confirmed kind，正好用上。
+        # consequences 走顶层 path（completedChapterIds / completedOutlineNodeIds），
+        # 推进 snapshot，让跨章 skill（qa）不再依赖 backfill 兜底。
+        chapter_obj = cs.get_chapter(project.project_root, chapter_id) or {}
+        outline_node_ids = chapter_obj.get("outlineNodeIds") or []
+        participant_ids = chapter_obj.get("participantIds") or []
+        consequences: list[dict[str, Any]] = [
+            {"op": "add", "path": "completedChapterIds", "value": chapter_id},
+        ]
+        for nid in outline_node_ids:
+            consequences.append(
+                {"op": "add", "path": "completedOutlineNodeIds", "value": nid}
+            )
         append_event(
             project.project_root,
             kind="chapter_confirmed",
             project_id=project.id,
             summary=f"章节确认：{chapter_id} 通过人工 review（session={session['id']}，by {author}）",
-            story_time="INIT",
+            story_time=chapter_obj.get("storyTimeEnd") or "INIT",
+            consequences=consequences,
             source_refs={
                 "agentId": "reviewer-liaison",
                 "stageId": "hitl",
                 "chapterId": chapter_id,
                 "reviewSessionId": session["id"],
             },
-            tags=["chapter_confirmed", chapter_id],
+            participants=participant_ids,
+            tags=["chapter_confirmed", chapter_id, "milestone"],
         )
     elif kind == "request_revision":
         cs.safe_set_status(
