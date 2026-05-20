@@ -55,28 +55,39 @@ def _seed_for_qa(project_root: Path, *, ending_done: bool = True) -> None:
         "goals": [{"id": "goal-belong", "kind": "long_term", "description": "找到归属感"}],
     }, ensure_ascii=False), encoding="utf-8")
 
-    # snapshot
-    completed_nodes = ["node-001-hook"]
-    if ending_done:
-        completed_nodes.append("node-007-ending")
-    (state / "current.json").write_text(json.dumps({
-        "id": "snap-001", "projectId": project_root.name,
-        "createdAt": "2026-05-15T10:00:00Z",
-        "characters": {"ch-001": {"name": "林晓", "ageStage": "teen"}},
-        "world": {"openHooks": []},
-        "completedOutlineNodeIds": completed_nodes,
-        "completedChapterIds": ["ch-ep01", "ch-ep02", "ch-ep03"],
-    }, ensure_ascii=False), encoding="utf-8")
-
-    # events.jsonl：1 条 character_attribute_change 让 arc check 满分
-    events = [
+    # events.jsonl：本 fixture 严格遵循 A 路径要求 —— events 是 single source of truth，
+    # snapshot 由 replay 推出来；qa.run() 入口会 re-materialize，所以 current.json 不必预写
+    # （写了也会被覆盖）。每个 ch-ep0X 必须有自己的 chapter_confirmed，否则 completedChapterIds 缺。
+    events: list[dict] = [
         {"id": "00000000-0000-4000-8000-000000000001",
          "projectId": project_root.name, "kind": "character_attribute_change",
          "createdAt": "2026-05-15T10:00:00Z", "storyTime": "2024-03-01T10:00:00",
          "realIndex": 1, "summary": "林晓状态变化",
-         "consequences": [{"op": "set", "path": "characters/ch-001/mood", "value": "确定"}],
+         "consequences": [
+             {"op": "set", "path": "characters/ch-001/mood", "value": "确定"},
+             # 同时把 ch-001 的核心字段写进 snapshot，让 arc check 有 character 可看
+             {"op": "merge", "path": "characters/ch-001",
+              "value": {"name": "林晓", "ageStage": "teen"}},
+         ],
          "sourceRefs": {"characterId": "ch-001"}},
     ]
+    # 3 章 chapter_confirmed —— consequences 推 completedChapterIds + node-001-hook
+    for i in range(1, 4):
+        cons = [{"op": "add", "path": "completedChapterIds", "value": f"ch-ep0{i}"}]
+        if i == 1:
+            cons.append({"op": "add", "path": "completedOutlineNodeIds", "value": "node-001-hook"})
+        if i == 3 and ending_done:
+            cons.append({"op": "add", "path": "completedOutlineNodeIds", "value": "node-007-ending"})
+        events.append({
+            "id": f"00000000-0000-4000-8000-00000000000{i + 1}",
+            "projectId": project_root.name, "kind": "chapter_confirmed",
+            "createdAt": f"2026-05-15T10:0{i}:00Z",
+            "storyTime": f"2024-03-0{i}T10:00:00",
+            "realIndex": i + 1,
+            "summary": f"ch-ep0{i} confirmed",
+            "consequences": cons,
+            "sourceRefs": {"chapterId": f"ch-ep0{i}"},
+        })
     (state / "events.jsonl").write_text(
         "\n".join(json.dumps(e, ensure_ascii=False) for e in events) + "\n",
         encoding="utf-8",
