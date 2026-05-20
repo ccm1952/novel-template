@@ -62,14 +62,21 @@ def run(
             if c.get("id") in pids:
                 relevant_chars.append(c)
 
-    # 关系档案：单文件 relationships.json（preparation 阶段产出）
+    # 关系档案：单文件 relationships.json。历史上有两种格式：
+    #   - preparation 真跑产出：{"items": [...]} 字典 envelope
+    #   - examples/short-story-001 / 早期手写：顶层 [...] 裸 list
+    # 都兼容，filter 时只保留 dict 元素，避免 LLM 偶尔混入字符串崩 drafting。
     rel_path = bible / "relationships.json"
     all_relationships: list[dict[str, Any]] = []
     if rel_path.exists():
         try:
-            all_relationships = json.loads(rel_path.read_text(encoding="utf-8")) or []
+            raw_rel = json.loads(rel_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
-            all_relationships = []
+            raw_rel = None
+        if isinstance(raw_rel, dict):
+            raw_rel = raw_rel.get("items") or []
+        if isinstance(raw_rel, list):
+            all_relationships = [r for r in raw_rel if isinstance(r, dict)]
 
     snapshot = materialize_current_snapshot(project.project_root)
 

@@ -67,14 +67,15 @@ def _seed_minimal_for_drafting(project_root: Path, *, with_relationships: bool =
              "createdAt": "2026-05-15T10:00:00Z"},
         ], ensure_ascii=False), encoding="utf-8")
 
-    (chapters_dir / "chapters.json").write_text(json.dumps([{
+
+    (project_root / "chapters" / "chapters.json").write_text(json.dumps([{
         "id": "ch-ep01", "projectId": project_root.name,
         "index": 1, "title": "测试章", "status": "BEATS_READY",
         "summary": "test", "actPosition": "rising_action",
         "participantIds": ["ch-001", "ch-002"],
     }], ensure_ascii=False), encoding="utf-8")
 
-    (beats_dir / "ch-ep01.json").write_text(json.dumps([{
+    (project_root / "beats" / "ch-ep01.json").write_text(json.dumps([{
         "id": "beat-ch-ep01-01",
         "projectId": project_root.name,
         "chapterId": "ch-ep01",
@@ -87,6 +88,19 @@ def _seed_minimal_for_drafting(project_root: Path, *, with_relationships: bool =
         "expectedWords": 300,
         "tensionLevel": 3,
     }], ensure_ascii=False), encoding="utf-8")
+
+
+def _seed_envelope_relationships(project_root: Path) -> None:
+    """覆盖 relationships.json 为 preparation 真跑产出的 {"items": [...]} 格式。"""
+    (project_root / "bible" / "relationships.json").write_text(json.dumps({
+        "items": [
+            {"id": "rel-001-002", "from": "ch-001", "to": "ch-002",
+             "label": "friend",
+             "metrics": {"trust": 0.5, "affection": 0.3, "respect": 0.4,
+                         "dependency": 0.0, "rivalry": 0.0, "intimacy": 0.2},
+             "createdAt": "2026-05-15T10:00:00Z"},
+        ],
+    }, ensure_ascii=False), encoding="utf-8")
 
 
 def _scene_payload(exit_state: dict | None) -> dict:
@@ -232,6 +246,33 @@ def test_drafting_scene_confirmed_no_exit_state_means_empty_consequences(
     assert srefs.get("draftVersion") == 1
     assert sc.get("location") == "loc-classroom"
     assert sc.get("participants") == ["ch-001", "ch-002"]
+
+
+def test_drafting_accepts_envelope_relationships_format(
+    temp_project_root, template_root, mock_responses, mock_llm,
+):
+    """relationships.json 是 preparation 真跑产出的 {"items": [...]} envelope 格式时，
+    drafting 也应该正确解包，不能崩（003 端到端实测踩到的 bug）。"""
+    _seed_minimal_for_drafting(temp_project_root)
+    _seed_envelope_relationships(temp_project_root)
+    project = _build_project(temp_project_root)
+    cfg = load_global_config(template_root=template_root)
+
+    mock_responses.set("scene-writer", _scene_payload({
+        "characterEmotions": [{"characterId": "ch-001", "mood": "好奇"}],
+        "relationshipDeltas": [{"relationshipId": "rel-001-002", "trust": 0.1}],
+    }))
+
+    drafts = draft_stage.run(
+        project=project, global_config=cfg, llm=mock_llm, chapter_id="ch-ep01",
+    )
+    assert len(drafts) == 1
+    sc = _read_scene_confirmed_events(temp_project_root)[0]
+    cons = sc.get("consequences") or []
+    assert any(c.get("path") == "relationships/rel-001-002"
+               and c.get("op") == "relation_update" for c in cons), (
+        f"envelope 格式 relationships 应该正确解包 → relation_update consequence：{cons}"
+    )
 
 
 def test_drafting_no_relationships_file_works(
