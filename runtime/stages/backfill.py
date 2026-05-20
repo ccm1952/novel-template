@@ -253,23 +253,19 @@ def _build_events(
     events: list[dict[str, Any]] = []
 
     # 1) character_introduced：每角色一条，把 bible 主体物化
+    #    与 A 路径 preparation.py 对齐：完整 merge core + modules（spec Character.schema.json
+    #    的嵌套结构），不再倒退到平铺字段。
     for cid in diagnose["charactersMissing"]:
         c = char_by_id.get(cid)
         if not c:
             continue
-        # snapshot.characters/<id> 用 merge 写入（基础 + 物化）
         profile = {
             "id": cid,
             "name": c.get("name", cid),
-            "ageStage": c.get("ageStage"),
-            "role": c.get("role") or c.get("kind"),
-            "background": c.get("background"),
-            "personality": c.get("personality"),
-            "voice": c.get("voice"),
-            "goals": c.get("goals"),
+            "core": c.get("core") or {},
+            "modules": c.get("modules") or {},
+            "tags": c.get("tags") or [],
         }
-        # 清掉 None 值，让 snapshot 干净点
-        profile = {k: v for k, v in profile.items() if v is not None}
         events.append({
             "kind": "character_introduced",
             "summary": f"Backfill: 物化角色 `{c.get('name', cid)}`（{cid}）入 snapshot。",

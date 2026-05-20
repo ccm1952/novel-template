@@ -30,19 +30,32 @@ def _seed(project_root: Path) -> None:
     for d in (chars_dir, state, chapters_dir):
         d.mkdir(parents=True, exist_ok=True)
 
+    # spec/schemas/Character.schema.json：core + modules 嵌套结构
     (chars_dir / "ch-001.json").write_text(json.dumps({
         "id": "ch-001", "projectId": project_root.name,
         "createdAt": "2026-05-15T10:00:00Z",
-        "name": "林晓", "ageStage": "teen", "role": "protagonist",
-        "background": "高二转学生",
-        "personality": {"core": "内向"},
-        "voice": {"register": "neutral", "verbosity": "concise"},
-        "goals": [{"id": "goal-belong", "kind": "long_term", "description": "归属"}],
+        "name": "林晓",
+        "core": {
+            "roleInStory": "protagonist",
+            "age": {"stage": "teen"},
+            "shortDescription": "高二转学生，敏感而内向。",
+            "values": ["归属"],
+        },
+        "modules": {
+            "background": {"origin": "县城"},
+            "personality": {"bigfive": {"O": 0.7}},
+        },
     }, ensure_ascii=False), encoding="utf-8")
     (chars_dir / "ch-002.json").write_text(json.dumps({
         "id": "ch-002", "projectId": project_root.name,
         "createdAt": "2026-05-15T10:00:00Z",
-        "name": "陈宇", "ageStage": "teen", "role": "deuteragonist",
+        "name": "陈宇",
+        "core": {
+            "roleInStory": "deuteragonist",
+            "age": {"stage": "teen"},
+            "shortDescription": "广播站站长，沉稳。",
+        },
+        "modules": {},
     }, ensure_ascii=False), encoding="utf-8")
 
     (bible / "outline.json").write_text(json.dumps({
@@ -161,7 +174,12 @@ def test_backfill_applies_and_replays(temp_project_root, template_root):
         (temp_project_root / "state" / "current.json").read_text(encoding="utf-8")
     )
     assert "ch-001" in (current.get("characters") or {})
-    assert (current["characters"]["ch-001"].get("name")) == "林晓"
+    ch001 = current["characters"]["ch-001"]
+    assert ch001.get("name") == "林晓"
+    # 3.5：backfill 物化必须含完整 core + modules（与 A 路径 preparation 对齐）
+    assert ch001.get("core", {}).get("roleInStory") == "protagonist"
+    assert ch001.get("core", {}).get("age", {}).get("stage") == "teen"
+    assert "personality" in (ch001.get("modules") or {})
     assert sorted(current.get("completedChapterIds") or []) == \
            ["ch-ep01", "ch-ep02", "ch-ep03"]
     assert sorted(current.get("completedOutlineNodeIds") or []) == \
