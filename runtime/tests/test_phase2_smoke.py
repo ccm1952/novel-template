@@ -96,6 +96,20 @@ def _seed_phase1_artifacts(project_root: Path) -> None:
             "participantIds": ["ch-001"], "settingIds": ["loc-classroom"],
             "keyNode": True,
         }],
+        # 3.4：fixture 只有 1 章，把 node-1 同时当成 ending node，让 review accept
+        # 触发结局章弧线终态事件发射；smoke 端到端覆盖 _emit_arc_events_if_ending。
+        "ending": {
+            "nodeId": "node-1",
+            "tone": "open",
+            "characterEndStates": [
+                {
+                    "characterId": "ch-001",
+                    "endState": "林晓在新校园找到归属感，与同伴建立联系。",
+                    "primaryGoalStatus": "achieved",
+                    "wealthLevel": 30,
+                },
+            ],
+        },
     }, ensure_ascii=False), encoding="utf-8")
     (bible / "story-brief.json").write_text(json.dumps({
         "id": "brief-001", "projectId": project_root.name,
@@ -297,6 +311,36 @@ def test_phase2_full_chain_state_machine(
         ]
         assert emo_cons, f"scene_confirmed 缺 emotion consequence：{sc.get('consequences')}"
         assert emo_cons[0]["value"].get("mood") == "紧张"
+
+    # 3.4：结局章 accept 后必须 emit character_attribute_change 弧线终态事件，
+    # 让 qa.check_arc_progress_global 直接拿到主角推进证据，不再依赖 backfill。
+    # fixture 把 node-1 同时当成 ending node，所以 ch-ep01 是结局章；ch-001
+    # ∈ participantIds → 1 条 finalState。
+    arc_events = [
+        e for e in events
+        if e["kind"] == "character_attribute_change"
+        and (e.get("sourceRefs") or {}).get("stageId") == "hitl"
+    ]
+    assert len(arc_events) == 1, (
+        f"结局章 accept 应 emit 1 条 character_attribute_change（ch-001），实际 {len(arc_events)}"
+    )
+    arc = arc_events[0]
+    srefs = arc.get("sourceRefs") or {}
+    assert srefs.get("characterId") == "ch-001"
+    assert srefs.get("chapterId") == "ch-ep01"
+    assert srefs.get("agentId") == "reviewer-liaison"
+    assert "arc-progress" in (arc.get("tags") or [])
+    assert "ending" in (arc.get("tags") or [])
+    cons = arc.get("consequences") or []
+    final_state = next(
+        (c for c in cons if c.get("op") == "merge" and c.get("path") == "characters/ch-001/finalState"),
+        None,
+    )
+    assert final_state is not None, f"缺 finalState merge consequence：{cons}"
+    fv = final_state["value"]
+    assert fv.get("endState", "").startswith("林晓在新校园")
+    assert fv.get("primaryGoalStatus") == "achieved"
+    assert fv.get("wealthLevel") == 30
 
 
 # ─── helpers ─────────────────────────────────────────────────
