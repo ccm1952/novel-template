@@ -26,7 +26,7 @@ from typing import Any
 
 from ..config import GlobalConfig, ProjectConfig
 from ..errors import StageError
-from ..events import append_event
+from ..events import append_event, materialize_current_snapshot
 from . import _chapter_state as cs
 
 
@@ -75,9 +75,9 @@ def run(
     characters = _load_dir(bible / "characters")
     relationships = _load_dir(bible / "relationships")
     events = _read_events(project.project_root / "state" / "events.jsonl")
-    current_snap = _read_json_if_exists(
-        project.project_root / "state" / "current.json", {}
-    )
+    # 与 qa.run() 对称：强制 re-materialize，避免渲染 character-sheet / relationship-graph
+    # 时用到滞后的 current.json（character-sheet 的「故事终态」一列直接读它）。
+    current_snap = materialize_current_snapshot(project.project_root)
 
     project_title = project.title or project.id
     written: dict[str, Path] = {}
