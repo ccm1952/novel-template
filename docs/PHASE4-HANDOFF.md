@@ -3,9 +3,26 @@
 
 > **目标读者**：新会话窗口接手本仓库的 AI Agent / 开发者
 > **创建时间**：2026-05-19
-> **基线 commit**：`5b04163`（B 路径完成）
+> **最近更新**：2026-05-20（A 路径 3.1 / 3.2 / 3.5 完成；3.3 / 3.4 待续）
+> **B 路径基线 commit**：`5b04163`
+> **A 路径当前 HEAD**：`147ae71`
 
-本文档让新会话的 Agent **不用追问历史**就能直接开干 Step 4（A 路径：runtime stage 自动产元数据事件）。
+本文档让新会话的 Agent **不用追问历史**就能直接接手剩余的 Step 4 改造（A 路径中 3.3 / 3.4 推荐项 + §5.2 端到端验证）。
+
+---
+
+## A 路径进度速览（2026-05-20）
+
+| 改造点 | 状态 | commit |
+|---|---|---|
+| 3.1 chapter_confirmed 带 consequences | ✅ 完成（实际位置在 `review.py`，非本文档原写的 `persist.py`，见 §3.1 实施结果框）| `6f2a5c1` |
+| 3.2 preparation 发 `character_introduced` | ✅ 完成 | `cecc559` |
+| 3.5 backfill 物化对齐 `core` + `modules` | ✅ 完成 | `147ae71` |
+| 3.3 drafting / scene_writer 发 `scene_confirmed` | 🟡 未做（推荐做的最低限度） | — |
+| 3.4 review accept / revision 发弧线推进事件 | 🟡 未做（可选，建议保留 backfill 兜底） | — |
+| §5.2 端到端验证（从零起新项目无需 backfill）| 🟡 未做（需真实 LLM 或大量 mock 投入） | — |
+
+剩余工作详见 §3.3 / §3.4 / §5.2，建议下一会话从 3.3 起手。
 
 ---
 
@@ -13,15 +30,19 @@
 
 1. 本仓库是 **AI 可调用的、多用户的中文小说写作模板 + Python CLI（`novel-cli`）**，把"立项 → 章纲 → 节拍 → 草稿 → AI 校验 → 人工 review → 修订 → 落盘 → 全文终审 → 交付"的完整流水线做成可复用模板。
 2. **Phase 1（preparation）→ Phase 2（chapter pipeline）→ Phase 3（qa + deliver）** 都已实现并测试通过；最近一次会话完成了 **B 路径**：一次性补救工具 `novel-cli backfill-events`，把早期项目缺失的元数据事件补齐，让 001 项目能跑通 qa+deliver。
-3. **本次任务（A 路径）**：根治问题——改造 runtime 各 stage，让**未来新项目**在跑 `persist` / `drafting` / `preparation` 等阶段时**自动**在 `events.jsonl` 写入正确的元数据事件，不再需要 `backfill-events` 补救。
+3. **A 路径已部分完成**：改造 runtime 各 stage，让**未来新项目**在跑 `preparation` / `review accept` 等阶段时**自动**在 `events.jsonl` 写入正确的元数据事件。**最高价值的 3 处已根治**（preparation 发 `character_introduced`；review accept 的 `chapter_confirmed` 带完整 consequences；backfill 物化对齐到 spec 嵌套结构）；剩 3.3 `scene_confirmed` 与 3.4 弧线推进事件待续会话处理，旧项目继续走 `backfill-events` 兜底。
 
 ---
 
-## 1. 当前仓库状态（截至基线 commit）
+## 1. 当前仓库状态（截至 A 路径 HEAD `147ae71`）
 
 ### 1.1 git 史
 
 ```
+147ae71  refactor(runtime): backfill 物化角色改用 core+modules 嵌套结构（A 路径 3.5）
+cecc559  feat(runtime): preparation 为每个新角色 append character_introduced 事件（A 路径 3.2）
+6f2a5c1  feat(runtime): review accept 发的 chapter_confirmed 补完整 consequences（A 路径 3.1）
+ea1a982  docs: 添加 Phase 4 / Step 4（A 路径）交接文档
 5b04163  feat(runtime): novel-cli backfill-events 补齐跨章 metadata 事件   ← B 路径
 d5b927e  feat(runtime): Phase 3 全文终审 + 交付（qa + deliver）
 9ad8d15  feat(runtime): Phase 2 章节级流水线 chapter_split → persist
@@ -31,7 +52,7 @@ d5b927e  feat(runtime): Phase 3 全文终审 + 交付（qa + deliver）
 
 ### 1.2 测试 / lint 状态
 
-- `pytest runtime/tests/ -q` → **103 passed**
+- `pytest runtime/tests/ -q` → **105 passed**（B 路径基线 103 + A 路径 3.2 新增 2）
 - `python tests/run_all.py` → **All checks passed**（spec 完整性 / fixtures 引用对齐）
 - `ruff check runtime/` → 干净
 
@@ -54,14 +75,15 @@ d5b927e  feat(runtime): Phase 3 全文终审 + 交付（qa + deliver）
 
 ### 1.4 已知"债务"
 
-| 债务 | 说明 |
-|---|---|
-| **persist.py 发的 `chapter_confirmed` consequences 为空** | 不推进 `completedChapterIds` / `completedOutlineNodeIds` |
-| **preparation.py 没发 `character_introduced`** | snapshot.characters 永远空 |
-| **drafting.py / scene_writer 没发 `scene_confirmed`** | timeline 信息缺失，跨章 skill 拿不到弧线推进证据 |
-| **review accept / revision 没发弧线推进事件** | `check_arc_progress_global` 拿不到数据 |
+| 债务 | 说明 | 状态 |
+|---|---|---|
+| **review.py accept 发的 `chapter_confirmed` consequences 为空**（原文档误写为 persist.py，详见 §3.1）| 不推进 `completedChapterIds` / `completedOutlineNodeIds` | ✅ A 路径 3.1 已修（`6f2a5c1`）|
+| **preparation.py 没发 `character_introduced`** | snapshot.characters 永远空 | ✅ A 路径 3.2 已修（`cecc559`）|
+| **backfill 物化字段平铺** | 与 spec Character.schema.json 的 core + modules 嵌套结构不一致 | ✅ A 路径 3.5 已修（`147ae71`）|
+| **drafting.py / scene_writer 没发 `scene_confirmed`** | timeline 信息缺失，跨章 skill 拿不到弧线推进证据 | 🟡 仍欠（见 §3.3）|
+| **review accept / revision 没发弧线推进事件** | `check_arc_progress_global` 拿不到数据 | 🟡 仍欠（见 §3.4）|
 
-→ B 路径已通过 `backfill-events` 补救；A 路径要**根治**。
+→ B 路径已通过 `backfill-events` 补救；A 路径已**根治前三项**；后两项继续走 backfill 兜底，或由下一会话推进。
 
 ---
 
@@ -126,9 +148,16 @@ bible 角色文件用 `core.*` + `modules.*` 嵌套结构（spec/schemas/Charact
 
 ## 3. Step 4（A 路径）实施清单
 
-### 3.1 改造点 1：`runtime/stages/persist.py` 🔴 必做
+### 3.1 改造点 1：`runtime/stages/review.py` ✅ 已完成（commit `6f2a5c1`）
 
-**当前问题**：`persist` 阶段把章节 CONFIRMED → PERSISTED 时，只 append 一条 `chapter_confirmed` 事件，但 `consequences = []`（看 `my-novels/001/state/events.jsonl` 实际例子）。
+> **⏩ 实施结果（2026-05-20）**
+>
+> - **原文档误判**：本节标题原写 `runtime/stages/persist.py`，并描述"persist 阶段只 append 空 chapter_confirmed"。实际代码中 `persist.py` 发的是 `bible_revision`；真正发 `chapter_confirmed`（空 consequences）的是 **`review.py` 的 `_finalize()` accept 分支**（同时把 chapter 推到 CONFIRMED 状态）。
+> - **最终选择**：改 `review.py` accept 分支，**不改 persist.py**。理由：完全对齐 `examples/short-story-001/state/events.jsonl` 的"每章 1 条 `chapter_confirmed` 带 consequences"模式，零重复事件，影响面最小。
+> - **改动**：从 `chapters.json` 取该 chapter，把 `outlineNodeIds` / `storyTimeEnd` / `participantIds` 一并补进事件：consequences 含 1 条 `add → completedChapterIds` + N 条 `add → completedOutlineNodeIds`（全部用 spec 顶层 path，无 `meta/` 前缀）；`storyTime` 从硬编码 `"INIT"` 改为 `chapter.storyTimeEnd or "INIT"`；`participants` 取 `chapter.participantIds`；tags 增加 `"milestone"`。
+> - **测试**：`runtime/tests/test_phase2_smoke.py` 末尾追加 5 行 assert，验证 consequences / storyTime / participants / tags 全部到位。未新建独立文件（端到端 smoke 已经过 review accept 路径，独立 unit test 收益有限）。
+
+**当前问题（原始描述，保留作历史记录）**：`persist` 阶段把章节 CONFIRMED → PERSISTED 时，只 append 一条 `chapter_confirmed` 事件，但 `consequences = []`（看 `my-novels/001/state/events.jsonl` 实际例子）。
 
 **目标改造**：让 `chapter_confirmed` 事件**填上 consequences**：
 - `{"op": "add", "path": "completedChapterIds", "value": "<chapter_id>"}`
@@ -146,9 +175,17 @@ bible 角色文件用 `core.*` + `modules.*` 嵌套结构（spec/schemas/Charact
 
 ---
 
-### 3.2 改造点 2：`runtime/stages/preparation.py` 🔴 必做
+### 3.2 改造点 2：`runtime/stages/preparation.py` ✅ 已完成（commit `cecc559`）
 
-**当前问题**：preparation 跑完后 `bible/characters/*.json` 写好了，但 `events.jsonl` 没有任何 `character_introduced` 事件。
+> **⏩ 实施结果（2026-05-20）**
+>
+> - **改动**：在 "Characters + Relationships" 真跑分支（`"characters" not in skip`）的所有 `write_json` 完成之后，循环为每个 character append 一条 `character_introduced`。consequences 用 `merge` op 写入 `characters/{cid}`，value 是完整的 `{id, name, core, modules, tags}`（D1 决策，与 spec Character.schema.json 嵌套结构一致）。
+> - **防重复（E1）**：仅在真跑 CharacterDesigner 分支发事件，skip 分支不发。重跑 prepare 会生成新 ID 的角色 + 新事件，旧角色仍留在 snapshot（append-only 合规）。
+> - **原子性（G1）**：所有 character 都校验 + 落盘成功后才统一发事件；单个 character schema 校验失败时整体抛 StageError、不发任何 `character_introduced`。
+> - **测试**：新增 `runtime/tests/test_preparation_emits_character_introduced.py`，2 个测试覆盖：① 真跑时每角色 1 条事件且 snapshot 含完整 core+modules；② skip 时不发事件。
+> - **未做**：`relationship_*` 事件（取舍 F：spec 没要求，等 3.4 处理）。
+
+**当前问题（原始描述，保留作历史记录）**：preparation 跑完后 `bible/characters/*.json` 写好了，但 `events.jsonl` 没有任何 `character_introduced` 事件。
 
 **目标改造**：在 `character_design` 子阶段完成后（或 preparation 整体落盘时），对每个新建的 character append 一条 `character_introduced`：
 
@@ -252,30 +289,32 @@ for cid in chapter.get("participants") or []:
 
 ---
 
-### 3.5 改造点 5（可选）：清理 `backfill-events` 命令的角色物化逻辑
+### 3.5 改造点 5：清理 `backfill-events` 命令的角色物化逻辑 ✅ 已完成（commit `147ae71`）
 
-B 路径里 `runtime/stages/backfill.py::_build_events` 物化 character 时用了**平铺字段**（`role` / `personality` / `voice` / `goals`），但真实 bible 是 `core.*` + `modules.*`，所以补出来的 snapshot.characters 还是不够丰富（只够 qa 通过，但 character-sheet 看不到细节）。
+> **⏩ 实施结果（2026-05-20）**
+>
+> - **改动**：`runtime/stages/backfill.py::_build_events` 的 `character_introduced` 分支，profile 从平铺字段（`role` / `background` / `personality` / `voice` / `goals`）改为 `{id, name, core, modules, tags}`，与 §3.2 preparation 的事件构造完全一致；同步把"清掉 None 值"那段去掉（嵌套 dict 各自负责）。
+> - **测试**：`runtime/tests/test_backfill_stage.py::_seed` 的 character fixtures 改为 spec 嵌套结构（`core.{roleInStory, age.stage, shortDescription, values}` + `modules.{background, personality.bigfive}`）；`test_backfill_applies_and_replays` 增加 3 行 assert 验证 `core.roleInStory` / `core.age.stage` / `modules.personality` 在 replay 后的 snapshot 里到位。
+> - **价值**：避免新老两条物化路径（preparation 实时发 / backfill 兜底）产物形状不一致，character-sheet 在两种来源下都能渲染完整。
+
+**原始描述（保留作历史记录）**：B 路径里 `runtime/stages/backfill.py::_build_events` 物化 character 时用了**平铺字段**（`role` / `personality` / `voice` / `goals`），但真实 bible 是 `core.*` + `modules.*`，所以补出来的 snapshot.characters 还是不够丰富（只够 qa 通过，但 character-sheet 看不到细节）。
 
 **目标**：与改造点 2 对齐，让 backfill 也走完整 `core` + `modules` merge。
-
-**文件**：`runtime/stages/backfill.py::_build_events` 的 character_introduced 分支。
-
-**注意事项**：改完后跑 `runtime/tests/test_backfill_stage.py`——`test_backfill_applies_and_replays` 会期望 `current["characters"]["ch-001"]["name"] == "林晓"`，新结构下要改成读 `current["characters"]["ch-001"]["name"]` 或 `core.shortDescription` 等。
 
 ---
 
 ## 4. 实施顺序建议
 
 ```
-3.1 (persist.py)          ← 最简单、影响最大，先做
+3.1 (review.py)           ← ✅ 完成（2026-05-20，commit 6f2a5c1；非原写的 persist.py）
    ↓
-3.2 (preparation.py)      ← 影响所有新项目，必做
+3.2 (preparation.py)      ← ✅ 完成（commit cecc559）
    ↓
-3.5 (backfill 物化对齐)    ← 顺手把 B 路径的小缺憾补上
+3.5 (backfill 物化对齐)    ← ✅ 完成（commit 147ae71）
    ↓
-3.3 (drafting/scene)      ← 中等复杂，最低限度先发空 consequences
+3.3 (drafting/scene)      ← 🟡 下一会话推荐起手；最低限度先发空 consequences
    ↓
-3.4 (review/revision)     ← 难抽象，可选；做不动就保留 backfill 兜底
+3.4 (review/revision)     ← 🟡 难抽象，可选；做不动就保留 backfill 兜底
 ```
 
 每改一项就跑：
@@ -292,11 +331,16 @@ python tests/run_all.py          # spec 测试
 
 ### 5.1 单元测试（每个改造点单独验证）
 
-新增（或扩展现有）：
+**已写**（A 路径 3.1 / 3.2 / 3.5）：
 
-- `test_persist_emits_consequences.py`：persist 后断言 `events.jsonl` 最后一条 `chapter_confirmed` 的 consequences 含 `completedChapterIds` add
-- `test_preparation_emits_character_introduced.py`：prepare 后断言 events 含 `character_introduced` × character 数
+- ✅ `runtime/tests/test_phase2_smoke.py`（扩展现有）：在已有的 chapter_confirmed assert 之后，新增 5 行 assert 验证 consequences / storyTime / participants / tags 全部到位（对应 3.1）
+- ✅ `runtime/tests/test_preparation_emits_character_introduced.py`（新建）：2 个测试，覆盖"真跑发事件 + skip 不发事件"（对应 3.2）
+- ✅ `runtime/tests/test_backfill_stage.py`（扩展现有）：fixtures 改 spec 嵌套结构 + 新增 3 行 assert 验证 backfill 物化后 snapshot.characters 含 core+modules（对应 3.5）
+
+**下一会话要写**（A 路径 3.3 / 3.4）：
+
 - `test_drafting_emits_scene_confirmed.py`：draft 后断言 events 含 `scene_confirmed` × scene 数
+- （3.4 做了再说）`test_review_accept_emits_arc_events.py`：accept 结局章节后断言含 `goal_status_change` / `character_attribute_change`
 
 ### 5.2 端到端验证（终极检验：从零起一个新项目无需 backfill）
 
@@ -378,7 +422,13 @@ novel-cli qa 001 --force
 
 ## 9. 一句话启动指令（用户提示新 Agent）
 
+**首次接手（已用过）**：
+
 > 读 `docs/PHASE4-HANDOFF.md`，开干 Step 4（A 路径）。先把 3.1 和 3.2 的设计方案 + 取舍点列出来跟我确认，再动手。
+
+**接续 3.3 / 3.4（推荐）**：
+
+> 读 `docs/PHASE4-HANDOFF.md`，A 路径 3.1 / 3.2 / 3.5 已完成（HEAD `147ae71`），接着干 3.3（drafting 发 scene_confirmed）。先扫 `runtime/stages/drafting.py` + `runtime/agents/scene_writer.py` + `runtime/tests/fixtures/`，把"最低限度空 consequences scene_confirmed" 与"完整 emotion 物化"两种方案的取舍点列出来跟我确认，再动手。
 
 ---
 
