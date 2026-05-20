@@ -3,9 +3,9 @@
 
 > **目标读者**：新会话窗口接手本仓库的 AI Agent / 开发者
 > **创建时间**：2026-05-19
-> **最近更新**：2026-05-20（qa rematerialize bug 已修；A 路径 3.3 完整版完成；3.4 仍待续）
+> **最近更新**：2026-05-20（qa rematerialize bug 已修；A 路径 3.3 完整版完成；003 端到端实测完成；3.4 仍待续）
 > **B 路径基线 commit**：`5b04163`
-> **A 路径当前 HEAD**：`2f58d9d`（含 qa bug fix + 3.3 完整版）
+> **A 路径当前 HEAD**：`10aad15`（含 qa bug fix + 3.3 完整版 + 003 实测 hotfix）
 
 本文档让新会话的 Agent **不用追问历史**就能直接接手剩余的 Step 4 改造（A 路径中仅剩 3.4 弧线推进事件）。
 
@@ -20,7 +20,7 @@
 | 3.5 backfill 物化对齐 `core` + `modules` | ✅ 完成 | `147ae71` |
 | 🐛 qa / deliver 不自动 re-materialize snapshot | ✅ **已修复**（顺手带上 deliver；新增 1 个回归测试 + 修旧 fixture）| `63573a5` / `1adf83a` / `fdfc548` / `cab5542` |
 | **3.3 drafting 发 scene_confirmed**（完整版，含 emotion + relationship 物化）| ✅ **完成** | `600a8ee`（schema）+ `41c4140`（prompt）+ `5dde230`（agent）+ `80db002`（drafting）+ `8dc6df0`（unit test）+ `af19e5f`（smoke 扩展）|
-| §5.2 端到端验证（从零起新项目无需 backfill）| ✅ 上轮 002 实测完成（**未覆盖本轮 3.3 改动 + qa bug fix**）；建议 003 项目重测确认 qa "全文事实一致" 维度从 0.4 升上去 | DeepSeek 实跑 |
+| §5.2 端到端验证（从零起新项目无需 backfill）| ✅ **完成（002 + 003 双实测）**：003 在 3.3 完整版下「全文事实一致」**0.4 → 0.7**（+0.3）；backfill 缺口从 9 → 3（剩 100% 是 3.4 arc 推进）；qa rematerialize fix 生效，全程**无需** `novel-cli snapshot` workaround | DeepSeek 实跑 |
 | §5.3 旧项目兼容性回归 | ✅ 完成（001 项目实测，A1+A2 阶段）| 详见 §5.3 |
 | 3.4 review accept / revision 发弧线推进事件 | 🟡 未做（002 实测显示这是 qa "人物弧线落实" 维度低分主因；做了之后新项目就能完全不用 backfill）| — |
 
@@ -36,11 +36,12 @@
 
 ---
 
-## 1. 当前仓库状态（截至 A 路径 HEAD `2f58d9d`）
+## 1. 当前仓库状态（截至 A 路径 HEAD `10aad15`）
 
 ### 1.1 git 史
 
 ```
+10aad15  fix(runtime): drafting 兼容 relationships.json 两种格式（003 端到端实测踩到）
 2f58d9d  style(runtime): 删除未使用的 typing.Any import
 af19e5f  test(runtime): phase2_smoke 断言 scene_confirmed 取代 bible_revision
 8dc6df0  test(runtime): 新增 drafting → scene_confirmed 单元测试（4+4 用例）
@@ -67,7 +68,7 @@ d5b927e  feat(runtime): Phase 3 全文终审 + 交付（qa + deliver）
 
 ### 1.2 测试 / lint 状态
 
-- `pytest runtime/tests/ -q` → **116 passed**（上次基线 105 + qa rematerialize 1 + drafting scene_confirmed 10）
+- `pytest runtime/tests/ -q` → **117 passed**（上次基线 105 + qa rematerialize 1 + drafting scene_confirmed 10 + envelope 兼容 1）
 - `python tests/run_all.py` → **All checks passed**（spec 完整性 / fixtures 引用对齐）
 - `ruff check runtime/` → 干净
 
@@ -389,78 +390,88 @@ python tests/run_all.py          # spec 测试
 
 - `test_review_accept_emits_arc_events.py`：accept 结局章节后断言含 `goal_status_change` / `character_attribute_change`
 
-### 5.2 端到端验证（终极检验：从零起一个新项目无需 backfill） ✅ 已完成（2026-05-20，002 项目实测）
+### 5.2 端到端验证（终极检验：从零起一个新项目无需 backfill） ✅ 已完成（2026-05-20，002 + 003 双实测）
 
-> **⏩ 实施结果**
+> **⏩ 实施结果（更新：002 + 003 双实测对照）**
 >
-> **真实 LLM 端到端跑通**（DeepSeek，约 9 分钟、约 35-45 次 LLM 调用、成本 < ¥1）。002 项目复用 001 的故事种子（校园短篇），split 出 4 章（比 001 多 1 章但 outline 节点全覆盖含 `node-ending`），全程不跑 backfill 跑到 deliver。
+> 两轮真实 LLM 端到端跑通（DeepSeek，每轮约 6-9 分钟、35-45 次 LLM 调用、成本 < ¥1）。两个项目都复用 001 的故事种子（校园短篇）、同 split 4 章，差异**仅来自**版本不同：
+> - **002**：A 路径 3.1 / 3.2 / 3.5 完成时跑（无 3.3 完整版、qa rematerialize 还有 bug）
+> - **003**：本轮跑（A 路径 3.1/3.2/3.3 完整版/3.5 全完成 + qa rematerialize bug 已修）
 >
 > **A 路径根治效果硬数据**（与 001 B 路径基线对照）：
 >
-> | 指标 | 001（B 路径基线） | 002（A 路径，**无 backfill**） | 002（A 路径 + backfill 兜底） |
-> |---|---|---|---|
-> | 章节数 / 总字数 | 3 / 8870 | 4 / 10630 | 4 / 10630 |
-> | qa.overall | 0.895 | **0.655** | **0.805** |
-> | **qa.critical** | 0 | **0** ✅ | 0 |
-> | qa.must | 3 | 6（全是 SceneWriter 写超字数，与 A 路径无关）| 6 |
-> | qa.pass | True | False（< 0.80 阈值） | **True** |
-> | 结局可达性闭合 | 1.0 | **1.0** ✅ | 1.0 |
-> | 伏笔回收 / 风格统一 / 关系演化 | 1.0 | **1.0** ✅ | 1.0 |
-> | 人物弧线落实 | 0.91（backfill 补的 character_attribute_change）| 0.0（3.4 未做）| 0.92（backfill 补的）|
-> | 全文事实一致 | — | 0.4（3.3 未做，缺 scene_confirmed 时序）| — |
-> | **backfill 需补事件数** | 9 条 | — | **3 条**（仅 arc 推进）|
+> | 指标 | 001（B 基线，**带 backfill**）| 002（A 部分，**无 backfill**）| **003（A 全 + qa fix，无 backfill）** | 003（A 全 + backfill 兜底）|
+> |---|---|---|---|---|
+> | 章节数 / 总字数 | 3 / 8870 | 4 / 10630 | 4 / 9066 | 4 / 9066 |
+> | qa.overall | 0.895 | 0.655 | **0.745** | **0.895** |
+> | **qa.critical** | 0 | 0 ✅ | **0** ✅ | 0 |
+> | qa.must | 3 | 6 | **3** | 3 |
+> | qa.pass | True | False | False（< 0.80 阈值）| **True** |
+> | 结局可达性闭合 | 1.0 | 1.0 ✅ | **1.0** ✅ | 1.0 |
+> | **全文事实一致**（3.3 主战场）| — | 0.4 | **0.7** ⬆️ **+0.3** | 0.7 |
+> | 关系演化合理 / 伏笔回收 / 风格统一 | 1.0 | 1.0 ✅ | **1.0** ✅ | 1.0 |
+> | 人物弧线落实（3.4 主战场）| 0.91（backfill 补）| 0.0（3.4 未做）| 0.0（3.4 未做）| 1.0（backfill 补）|
+> | 整体节奏 | — | 0.4 | **0.7** ⬆️ +0.3 | 0.7 |
+> | **backfill 需补事件数** | 9 条 | — | **3 条**（100% arc 推进）| — |
+> | qa 是否需 `snapshot` workaround | 是（手动）| **是**（手动）| **否** ✅（rematerialize fix 生效）| 否 |
 >
-> **诊断结论**：
-> - A 路径 3.1 / 3.2 / 3.5 **完美生效**：`critical` 从 1 → 0，`结局可达性闭合` 0 → 1.0，backfill 缺口减 67%（9 → 3）
-> - qa 没达 0.80 阈值的剩余差距全部来自：
->   - 🟡 **3.4 未做**（缺 `character_attribute_change` / `goal_status_change`）→ "人物弧线落实" 0.0
->   - 🟡 **3.3 未做**（缺 `scene_confirmed`）→ "全文事实一致" 0.4
->   - 🟡 **LLM 写作超字数**（每场景超 50-180%）→ "整体节奏" 0.4（与 A 路径无关，是 SceneWriter prompt / beat 字数预算问题）
-> - **走 backfill 兜底依然 pass**（0.655 → 0.805），证明旧路径仍可服务于新项目直到 3.3/3.4 落地
+> **诊断结论**（基于 003 最新数据）：
+> - ✅ **3.3 完整版完美生效**：003 的「全文事实一致」从 002 的 0.4 提升到 0.7（+0.3）—— 这是 3.3 的核心证明。10 条 `scene_confirmed` 全部带 consequences（共 51 条：23 emotion merge + 28 relation_update），LLM **完全乖乖按 prompt 出 exitState**（双方向 relationship deltas、每场景 1-2 名角色 emotion；DeepSeek 没偷懒）。
+> - ✅ **qa rematerialize fix 完美生效**：003 全程**无需** `novel-cli snapshot` workaround，直接 `qa --force` 就能拿到与最新 events.jsonl 对账的 snapshot。
+> - ✅ **3.1 / 3.2 / 3.5 全部不回归**：003 的 backfill 诊断 `charactersMissing` / `chaptersMissing` / `outlineNodesMissing` / `foreshadowToClose` 全部 ∅。
+> - 🟡 **003 仍未 pass 0.80 阈值**的剩余差距 100% 来自 **3.4 未做**（人物弧线落实 0.0）+ LLM 写作超字数（整体节奏 0.7，与 A 路径无关）。backfill 补 3 条 arc 推进事件后立即 pass=True overall=0.895。
+> - 🎯 **故事 living state 已完整物化**：003 跑完 snapshot 中林晓最终情绪为「温暖、不舍、充满希望」（与 ch-ep04 结局贴合），4 条 relationship metrics 全部累积到合理终值（如 `rel-lin-to-su.trust=0.9`），character-sheet「故事终态」列读出完整数据。
 >
-> **早期止损点验证**（执行流程中实地验证 3.1 / 3.2，避免无效 LLM 投入）：
-> - `prepare` 后立即看到 events.jsonl 含 `character_introduced × 3`；replay snapshot.characters 含全 5 个 modules（`background` / `personality` / `appearance` / `speech` / `arc`，与 enabledExtensions 一致）
-> - `ch-ep01 review accept` 后立即看到 `chapter_confirmed.consequences` 含 1 个 `add → completedChapterIds` + 3 个 `add → completedOutlineNodeIds`；`storyTime` 取自 `chapter.storyTimeEnd`（非硬编码 INIT）；`participants` / tags `milestone` 全到位
+> **本轮（003）新发现的 hotfix**（已修，commit `10aad15`）：
+> - `bible/relationships.json` 有两种格式：preparation 真跑产出的 `{"items": [...]}` envelope vs examples/001 的顶层 `[...]` 裸 list。drafting.py 当时只兼容裸 list，遇到 envelope 时第一个元素是字符串 `"items"`，crash 在 `r.get("from")`。已修复 + 加单测 `test_drafting_accepts_envelope_relationships_format`。
 >
-> **意外发现**（与 A 路径无关但很重要，详见 §6）：`qa` stage 入口**不会自动 re-materialize** `state/current.json`，导致首次跑 qa 用陈旧 snapshot 算分而**误报 critical**（明明 events.jsonl 里 node-ending 已经被 chapter_confirmed 推进，但 qa 看到的 current.json 还停在中间）。Workaround：先跑 `novel-cli snapshot <project>` 再跑 qa；根本修复建议在下一会话顺手处理。
+> **早期止损点验证**（每章节验证、及时止损避免无效 LLM 投入）：
+> - prepare 后：`character_introduced × 3`，每个含完整 core + 5 个 modules
+> - ch-ep01 chapter 后：drafts 含 `exitState`（含 emotion + 双向 relationship deltas），events 含 `scene_confirmed.consequences` 非空（3 + 4 条物化）
+> - ch-ep01 review accept 后：`chapter_confirmed.consequences` 含 3 条（completedChapterIds + 2 个 outline node），storyTime / participants / milestone tag 全到位
+> - qa 后：critical=0、结局可达性闭合 1.0、全文事实一致 **0.7**（vs 002 的 0.4）
 
-**复现指南**（实际跑通的命令序列）：
+**复现指南（003 实跑命令序列）**：
 
 ```bash
 # 0. 创建骨架（zero LLM）
-bash scripts/new-novel.sh 002 "测试-A路径根治验证"
+bash scripts/new-novel.sh 003 "测试-A路径3.3完整版验证"
 
 # 1. intake（1 次 LLM）
-novel-cli intake 002 -t "<故事种子，例如复用 001 的 rawInput>"
+novel-cli intake 003 -t "<故事种子，例如复用 001 / 002 的 rawInput>"
 
-# 2. prepare（4 次 LLM：world / character / outline / style）
-novel-cli prepare 002
-# ★ 立即验证：events.jsonl 是否含 character_introduced × N
+# 2. prepare（4 次 LLM）
+novel-cli prepare 003
+# ★ 立即验证：events.jsonl 含 character_introduced × N，每条 consequences[0].value
+#   含完整 core + modules（5 个：background/personality/appearance/speech/arc）
 
 # 3. split（1 次 LLM）
-novel-cli split 002
+novel-cli split 003
 
 # 4. 每章重复（per chapter ≈ 8-12 次 LLM）
 for cid in ch-ep01 ch-ep02 ch-ep03 ch-ep04; do
-  novel-cli beats 002 $cid                      # 1 次 LLM
-  novel-cli chapter 002 $cid                    # 6-10 次 LLM（draft + validate）
-  novel-cli review 002 $cid --mode stop-resume  # zero LLM
-  novel-cli review 002 $cid --mode resume       # zero LLM；★ 第一章后验证 chapter_confirmed
-  novel-cli persist 002 $cid                    # zero LLM
+  novel-cli beats 003 $cid
+  novel-cli chapter 003 $cid
+  # ★ ch-ep01 后立即验证：drafts/ch-ep01/scene-ep01-01.json 含 exitState
+  #   events.jsonl 含 scene_confirmed，consequences 非空
+  novel-cli review 003 $cid --mode stop-resume
+  novel-cli review 003 $cid --mode resume
+  novel-cli persist 003 $cid
 done
 
-# 5. ★ 关键：先 materialize（绕过 qa rematerialize bug）再跑 qa
-novel-cli snapshot 002
-novel-cli qa 002 --force
-# 期望：critical=0；overall 视 3.3/3.4 是否做了而定（A 路径仅 3.1+3.2+3.5 时约 0.65；走 backfill 兜底后约 0.80）
+# 5. qa：本轮无需 snapshot workaround（qa rematerialize fix 已生效）
+novel-cli qa 003 --force
+# 期望：critical=0；overall ≈ 0.74（3.4 未做时）；
+#       核心指标「全文事实一致」≈ 0.7（vs 002 的 0.4）
 
-# 6. 想 pass 0.80 阈值：补一次 backfill（仅会补 arc 推进事件）
-novel-cli backfill-events 002
-novel-cli qa 002 --force                        # 约 0.80, pass=True
-novel-cli deliver 002 --force                   # 4 文件全产出
+# 6. 若想 pass 0.80 阈值：backfill 补 arc 推进事件（仅剩这一类缺口）
+novel-cli backfill-events 003
+# 期望：仅补 ~3 条事件（arcProgressMissing），其他 missing 全为 ∅
+novel-cli qa 003 --force                        # 约 0.895, pass=True
+novel-cli deliver 003 --force                   # 4 文件全产出
 ```
 
-> **目标读者注意**：如果你下一会话做完 3.3 / 3.4，建议**重跑一次 002 全流水线**（或新建 003），看是否能完全去掉 `backfill-events` 这一步且 qa 直接 pass=True——那就是 A 路径的最终形态。
+> **目标读者注意**：003 已经证明 3.3 完整版生效。要让 A 路径"完全去掉 backfill 也 qa pass"的最终形态成立，必须做 §3.4（review accept 发弧线推进事件）。届时建议跑 004 项目重测。
 
 ### 5.3 旧项目兼容性回归 ✅ 已完成（2026-05-20，001 项目实测）
 
@@ -512,7 +523,8 @@ novel-cli deliver 001 --force                  # 仍 4 文件
 | ~~scene_confirmed consequences 设计过度~~ | ✅ 已选完整版（带 emotion + relationship 物化），fixtures 影响通过 `_make_scene_payload` 加可选 `exit_state` 参数兼容（默认带一个最小 exitState）。test_phase2_smoke 已端到端验证。|
 | **review.py accept 的弧线推进事件**——逻辑抽象难，错发会污染 timeline | 建议先跳过 3.4，让 backfill 兜底；002 实测显示这是 qa "人物弧线落实" 0.0 的主因，但 backfill 可补到 0.92，未做 3.4 仍可生产可用 |
 | **测试 LLM mock 一致性**：现有 `runtime/tests/fixtures/` 有 mock 响应，新事件 hook 不能要求新的 LLM 字段（否则 mock 要全改）| `_make_scene_payload` 默认带 exitState，已确保 phase2_smoke 通过；改 SceneWriter prompt/schema 前先看 fixtures 影响范围 |
-| **真实 LLM 可能不按 prompt 输出 exitState**（schema optional，LLM 偷懒就不填）| consequences 留空时 scene_confirmed 仍照发，timeline 完整不受影响；只是 emotion / relationship 物化跳过。如发现 DeepSeek 总不出 exitState 可考虑：① 把字段升为 required；② 给 few-shot example。先等 003 实测验证后再决策。|
+| ~~真实 LLM 可能不按 prompt 输出 exitState~~ | ✅ 003 实测打消顾虑：DeepSeek **完全乖乖出 exitState**，10 个 scene 全部带 emotion + 双向 relationship deltas（每个 1-7 条 consequences）。无需把字段升 required 或加 few-shot。|
+| **bible/relationships.json 有两种历史格式**（裸 list vs `{"items": []}` envelope）| 已在 drafting.py 兼容（commit `10aad15`），加 `test_drafting_accepts_envelope_relationships_format` 锁回归。其他读这个文件的地方（preparation._load_relationships、chapter_split 等）也应该检查一下是否兼容——目前看 preparation 只兼容 envelope 不兼容裸 list（与 drafting 反向），属于历史包袱，未来统一时小心。|
 | **旧项目 001 events.jsonl 已有空 consequences 的 chapter_confirmed**——A 改了 review.py 不会回溯影响 | 不动旧事件；旧项目用 backfill。已通过测试 `test_backfill_idempotent` + A2 阶段 001 实测验证（同章节新旧两条 chapter_confirmed 并存，replay 经去重无不一致）|
 | **CharacterDesigner agent 可能不知道角色 ID**（生成时 ID 是怎么定的？）| 看 `runtime/agents/character_designer.py` 实现，确定 ID 决策时机 |
 
@@ -553,15 +565,16 @@ novel-cli deliver 001 --force                  # 仍 4 文件
 
 > 读 `docs/PHASE4-HANDOFF.md`，开干 Step 4（A 路径）。先把 3.1 和 3.2 的设计方案 + 取舍点列出来跟我确认，再动手。
 
-**接续 003 端到端 LLM 实测 + 可选 3.4（推荐）**：
+**接续 3.4（推荐，剩 A 路径最后一项）**：
 
-> 读 `docs/PHASE4-HANDOFF.md`，A 路径 3.1 / 3.2 / 3.3（完整版）/ 3.5 + qa rematerialize fix 全部完成；§5.2 上轮 002 实测**未覆盖**本轮 3.3 + qa fix。
+> 读 `docs/PHASE4-HANDOFF.md`，A 路径 3.1 / 3.2 / 3.3（完整版）/ 3.5 + qa rematerialize fix 全部完成，**003 端到端 LLM 实测也已完成**（详见 §5.2 对照表）：「全文事实一致」从 002 的 0.4 升到 0.7（+0.3），DeepSeek 完全乖乖出 exitState，3.3 完整版完美生效。剩余仅 3.4「人物弧线落实=0.0」一个缺口。
 >
-> 第一件事：用真实 LLM（DeepSeek）从零跑一遍 003 项目验证 3.3 的根治效果。复用 002 的故事种子，按 §5.2 复现指南执行；**不需要再跑 `novel-cli snapshot` workaround**（qa 现在自动 re-materialize）；**不跑 backfill**。期望 qa "全文事实一致" 维度从 002 的 0.4 显著提升（上限取决于 LLM 是否乖乖出 exitState）。把实测数据更新到 §5.2。
+> 任务：做 §3.4（review accept / revision 发弧线推进事件），目标是让 004 项目跑完**完全不需要** backfill 也能 qa pass=True overall ≥ 0.80。
 >
-> 第二件事（可选）：如果实测显示 003 跑完仍未 qa pass=True，根因如果是 "人物弧线落实" 0.0，再决定要不要做 3.4（review accept / revision 发弧线推进事件）。先把方案 + 取舍点列出来跟我确认，再动手。
->
-> 第三件事（可选）：实测中如果发现 DeepSeek 总是不出 `exitState`，看是否要把 exitState 升为 required 字段、加 few-shot example 或写更强的 prompt 约束（参见 §6 "真实 LLM 可能不按 prompt 输出 exitState" 风险条）。
+> 步骤：
+> 1. 先扫 `runtime/stages/review.py`（accept 分支）+ `runtime/stages/revision.py` + `runtime/skills/cross_chapter.py::check_arc_progress_global`（看它需要什么样的事件），把方案 + 取舍点列出来跟我确认。重点：弧线推进事件的 hook 点（每章 vs 仅结局章？）、用什么 kind（`character_attribute_change` / `goal_status_change`？）、如何从 outline.ending.characterEndStates 推导 endState。
+> 2. 实施 + 单元测试。
+> 3. 用 004 项目重跑一次端到端验证，更新 §5.2 表格再加一列。期望 003 backfill 后 0.895 那个值在 004 上**无需** backfill 就达到。
 
 ---
 
