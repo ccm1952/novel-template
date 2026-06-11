@@ -24,8 +24,17 @@ def run(
     global_config: GlobalConfig,
     llm: LLMClient,
     force: bool = False,
+    author_only: bool = False,
 ) -> list[dict[str, Any]]:
     out_path = project.project_root / "chapters" / "chapters.json"
+    mode = (project.runtime_options or {}).get("authoringMode", "ai_assisted")
+    if author_only or mode == "author_driven":
+        return _run_author_validate(
+            project=project,
+            global_config=global_config,
+            out_path=out_path,
+        )
+
     if out_path.exists() and not force:
         raise StageError(
             f"{out_path} 已存在。用 --force 覆盖，或先备份 / 删除该文件再跑。"
@@ -84,5 +93,33 @@ def run(
         story_time="INIT",
         source_refs={"agentId": "chapter-splitter", "stageId": "chapter-split"},
         tags=["chapters", "split"],
+    )
+    return chapters
+
+
+def _run_author_validate(
+    *,
+    project: ProjectConfig,
+    global_config: GlobalConfig,
+    out_path,
+) -> list[dict[str, Any]]:
+    """作者驱动：不调用 LLM，仅校验已有 chapters/chapters.json。"""
+    from .chapter_validate import run_validate
+
+    if not out_path.exists():
+        raise StageError(
+            "author_driven 模式需要已有 chapters/chapters.json。"
+            "请手写章表或运行：novel-cli import-brief " + project.id
+        )
+    run_validate(project=project, schemas_dir=global_config.schemas_dir)
+    chapters = json.loads(out_path.read_text(encoding="utf-8"))
+    append_event(
+        project.project_root,
+        kind="bible_revision",
+        project_id=project.id,
+        summary=f"ChapterValidate：校验通过 {len(chapters)} 章（author_driven）",
+        story_time="INIT",
+        source_refs={"agentId": "chapter-validate", "stageId": "chapter-split"},
+        tags=["chapters", "validate"],
     )
     return chapters

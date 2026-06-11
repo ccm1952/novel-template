@@ -33,6 +33,8 @@ class BeatPlannerAgent(BaseAgent):
         base["worldSnapshot"] = json.dumps(ex.get("worldSnapshot", {}), ensure_ascii=False, indent=2)
         base["relevantCharacters"] = json.dumps(ex.get("relevantCharacters", []), ensure_ascii=False, indent=2)
         base["relevantRelationships"] = json.dumps(ex.get("relevantRelationships", []), ensure_ascii=False, indent=2)
+        base["writingDirectivesText"] = ex.get("writingDirectivesText", "（无额外写作指令）")
+        base["rulesPromptText"] = ex.get("rulesPromptText", "（无）")
         return base
 
     def build_system_message(self) -> str:
@@ -61,7 +63,10 @@ class BeatPlannerAgent(BaseAgent):
             "- `participantIds` 仅取自本章 `participantIds` 范围内：" + str(chapter.get("participantIds", [])) + "；\n"
             "- `outlineNodeIds` 仅取自本章 `outlineNodeIds`：" + str(valid_outline_ids) + "；全部 beat 的 outlineNodeIds 并集必须 ⊇ 本章 outlineNodeIds；\n"
             "- 各 beat `storyTime` 单调递增（ISO 8601 字符串）；\n"
-            "- 短篇本章按 2-4 个 beat 控制；每个 beat `expectedWords` 之和与 Chapter.estimatedWords 偏差 ≤ 20%；\n"
+            "- 本章按 2-5 个 beat 控制；每个 beat `expectedWords` 之和与 Chapter.estimatedWords 偏差 ≤ 20%；\n"
+            f"- 本章梗概 summary：`{chapter.get('summary', '')}`；purpose：`{chapter.get('purpose', '')}`；\n"
+            f"- 本章写作指令：\n{self.ctx.extra.get('writingDirectivesText', '（无）')}\n"
+            f"- 须遵守的规则：\n{self.ctx.extra.get('rulesPromptText', '（无）')}\n"
             "- 仅使用 schema 中声明的字段名（`additionalProperties: false` 是硬约束）；\n"
             "- 角色 ID 列表（参考）：" + str(valid_char_ids) + "。\n\n"
             "## Beat.schema.json\n\n"

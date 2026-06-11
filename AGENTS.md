@@ -34,13 +34,11 @@
 4. 当前阶段对应的 `spec/agents/<agent>.md` + `spec/prompts/<agent>.system.md`
 5. 涉及的 `spec/schemas/<对应文件>.schema.json`
 
-## 🚧 进行中工作（接力点）
+## Runtime 进度与接力文档
 
-如果用户提到 **"继续"、"Step 4"、"Phase 4"、"A 路径"、"runtime 自动产元数据事件"**，先读：
-
-→ **[`docs/PHASE4-HANDOFF.md`](PHASE4-HANDOFF.md)**
-
-这份交接文档包含：当前 git 状态、已完成的 Phase 1-3 + B 路径、Step 4 实施清单、设计约束、风险点、验证策略。**接手前必读**。
+- **CLI 短篇全流程**（Stage 0–6）与 **Phase 4 A 路径**（各 stage 自动写入 `events.jsonl` 元数据）均已完成；详见根目录 [`README.md`](README.md)「当前状态」与 [`runtime/README.md`](runtime/README.md)。
+- 若用户提到 **"继续"、"Step 4"、"Phase 4"、"A 路径"、"backfill"、"runtime 事件"**，或你要改 `runtime/` 事件 / snapshot 逻辑，先读 **[`docs/PHASE4-HANDOFF.md`](docs/PHASE4-HANDOFF.md)**：含 B/A 路径实施记录、设计约束、端到端实测（`my-novels/004`）、风险表与**后续候选方向**（跨 LLM 压测、Event kind enum、场景字数等）。
+- **长篇 longform**：`novella`/`novel` 时 `qa` 跑 final；章后 **incremental**；每 N 章 persist 触发 **window**（`qa/window-reports/`）。`chapter-batch` 可批量跑章。
 
 ## 硬规则（必须遵守）
 

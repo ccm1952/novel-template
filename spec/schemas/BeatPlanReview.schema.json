@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/BeatPlanReview.schema.json",
+  "title": "Beat 规划审稿（BeatPlanReview）",
+  "description": "章节 Beat 拆分后、正文写作前的人工确认记录。存于 drafts/<chapterId>/beat-plan-review.json。",
+  "type": "object",
+  "required": ["id", "projectId", "chapterId", "beatPlanVersion", "state", "createdAt", "updatedAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bpr-[a-zA-Z0-9_-]+$"
+    },
+    "projectId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+    },
+    "chapterId": {
+      "type": "string",
+      "pattern": "^ch-ep[0-9]{2,4}$"
+    },
+    "beatPlanVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "state": {
+      "type": "string",
+      "enum": ["AWAITING_HUMAN", "CONFIRMED", "REVISION_REQUESTED"]
+    },
+    "beatsSnapshot": {
+      "type": "array",
+      "description": "确认时的 Beat[] 快照",
+      "items": { "type": "object" }
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "role", "ts", "content"],
+        "properties": {
+          "id": { "type": "string" },
+          "role": {
+            "type": "string",
+            "enum": ["human", "system", "beat-planner"]
+          },
+          "ts": { "type": "string", "format": "date-time" },
+          "content": { "type": "string", "maxLength": 4096 },
+          "author": { "type": "string", "maxLength": 64 }
+        }
+      },
+      "maxItems": 100
+    },
+    "revisionNotes": {
+      "type": "string",
+      "maxLength": 2048
+    },
+    "chainIssues": {
+      "type": "array",
+      "description": "Beat 链校验结果（runtime/beat_chain.py），供 review-beats 前审阅",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["severity", "message"],
+        "properties": {
+          "severity": { "type": "string", "enum": ["must", "should", "nice"] },
+          "ruleId": { "type": "string" },
+          "message": { "type": "string" },
+          "beatId": { "type": "string" }
+        }
+      },
+      "maxItems": 32
+    },
+    "confirmedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "confirmedBy": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

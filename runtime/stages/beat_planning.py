@@ -8,6 +8,8 @@
 from __future__ import annotations
 
 import json
+import uuid
+from datetime import datetime, timezone
 from typing import Any
 
 from ..agents import AgentContext
@@ -16,6 +18,13 @@ from ..config import GlobalConfig, ProjectConfig
 from ..errors import StageError
 from ..events import append_event, materialize_current_snapshot
 from ..llm import LLMClient
+from ..rules_prompt import build_rules_prompt_bundle, should_inject_rules_prompt
+from ..beat_chain import check_beat_hook_chain
+from ..writing_directives import (
+    collect_writing_directives,
+    format_directives_for_prompt,
+    should_inject_writing_directives,
+)
 from . import _chapter_state as cs
 
 
@@ -80,6 +89,14 @@ def run(
         ],
     }
 
+    writing_directives: list = []
+    if should_inject_writing_directives(project.raw):
+        writing_directives = collect_writing_directives(
+            project_root=project.project_root,
+            chapter=chapter,
+            scope="chapter",
+        )
+
     ctx = AgentContext(
         project=project, global_config=global_config, llm=llm,
         extra={
@@ -88,6 +105,17 @@ def run(
             "worldSnapshot": snapshot,
             "relevantCharacters": relevant_chars,
             "relevantRelationships": relevant_rels,
+            "writingDirectives": writing_directives,
+            "writingDirectivesText": format_directives_for_prompt(writing_directives),
+            "rulesPromptText": (
+                build_rules_prompt_bundle(
+                    project_root=project.project_root,
+                    project_raw=project.raw,
+                    chapter=chapter,
+                )
+                if should_inject_rules_prompt(project.raw)
+                else "（无）"
+            ),
         },
     )
     payload = BeatPlannerAgent(ctx).run().payload
@@ -99,21 +127,66 @@ def run(
         encoding="utf-8",
     )
 
+    # Beat 规划版本 + 审稿记录
+    chapters_all = cs.load_chapters(project.project_root)
+    beat_plan_version = 1
+    for ch in chapters_all:
+        if ch.get("id") == chapter_id:
+            beat_plan_version = int(ch.get("beatPlanVersion") or 0) + 1
+            ch["beatPlanVersion"] = beat_plan_version
+            ch.pop("beatPlanConfirmedAt", None)
+            ch.pop("beatPlanConfirmedBy", None)
+            break
+    cs.save_chapters(project.project_root, chapters_all)
+
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    short = chapter_id[3:] if chapter_id.startswith("ch-") else chapter_id
+    review_path = project.project_root / "drafts" / chapter_id / "beat-plan-review.json"
+    review_path.parent.mkdir(parents=True, exist_ok=True)
+    chain_issues = check_beat_hook_chain(beats)
+    review_path.write_text(
+        json.dumps({
+            "id": f"bpr-{short}",
+            "projectId": project.id,
+            "chapterId": chapter_id,
+            "beatPlanVersion": beat_plan_version,
+            "state": "AWAITING_HUMAN",
+            "beatsSnapshot": beats,
+            "chainIssues": chain_issues,
+            "messages": [{
+                "id": f"msg-{uuid.uuid4().hex[:8]}",
+                "role": "beat-planner",
+                "ts": now,
+                "content": (
+                    f"已规划 {len(beats)} 个 beat，待人工确认。"
+                    + (
+                        f"（Beat 链警告 {len(chain_issues)} 条，确认前请查看 chainIssues）"
+                        if chain_issues else ""
+                    )
+                ),
+            }],
+            "createdAt": now,
+            "updatedAt": now,
+        }, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
     append_event(
         project.project_root,
         kind="bible_revision",
         project_id=project.id,
-        summary=f"BeatPlan：{chapter_id} 规划 {len(beats)} 个 beat",
+        summary=f"BeatPlan：{chapter_id} 规划 {len(beats)} 个 beat（待确认）",
         story_time=chapter.get("storyTimeStart") or "INIT",
         source_refs={
             "agentId": "beat-planner",
             "stageId": "beat-planning",
             "chapterId": chapter_id,
+            "beatPlanVersion": beat_plan_version,
         },
         tags=["beats", chapter_id],
     )
 
-    # 状态推进：PLANNED → BEATS_READY
-    cs.safe_set_status(project.project_root, chapter_id, "BEATS_READY")
+    # 状态推进：PLANNED → BEATS_AWAITING_HUMAN（确认后 → BEATS_READY）
+    cs.safe_set_status(project.project_root, chapter_id, "BEATS_AWAITING_HUMAN")
 
     return beats

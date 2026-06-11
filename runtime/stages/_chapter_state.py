@@ -19,6 +19,7 @@ from typing import Any
 
 VALID_STATUSES = (
     "PLANNED",
+    "BEATS_AWAITING_HUMAN",
     "BEATS_READY",
     "DRAFTING_DONE",
     "AI_VALIDATING",

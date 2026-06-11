@@ -21,8 +21,23 @@ from ..agents import AgentContext
 from ..agents.scene_writer import SceneWriterAgent
 from ..config import GlobalConfig, ProjectConfig
 from ..errors import StageError
-from ..events import append_event, materialize_current_snapshot
+from ..events import append_event, materialize_current_snapshot, replay_until_story_time
 from ..llm import LLMClient
+from ..beat_chain import build_hook_handoff_directive
+from ..rules_prompt import build_rules_prompt_bundle, should_inject_rules_prompt
+from ..scene_chain import (
+    build_beat_boundary_block,
+    detect_completed_events,
+    excerpt_tail,
+    format_completed_events_block,
+    format_prior_scenes_block,
+    summarize_scene_for_chain,
+)
+from ..writing_directives import (
+    collect_writing_directives,
+    format_directives_for_prompt,
+    should_inject_writing_directives,
+)
 from . import _chapter_state as cs
 
 
@@ -48,6 +63,19 @@ def run(
     chapter = next((c for c in chapters if c.get("id") == chapter_id), None)
     if chapter is None:
         raise StageError(f"chapters.json 里找不到 {chapter_id}。")
+
+    ch_status = chapter.get("status")
+    _draft_ok = {"BEATS_READY"}
+    _redraft_ok = {
+        "DRAFTING_DONE", "AI_VALIDATING", "AI_VALIDATED",
+        "AWAITING_HUMAN", "ESCALATED_TO_HUMAN", "HUMAN_REQUESTED_REVISION", "REVISING",
+    }
+    if ch_status not in _draft_ok and not (force and ch_status in _redraft_ok):
+        raise StageError(
+            f"章节 {chapter_id} 状态为 {ch_status}，不可写正文。"
+            f"请先：novel-cli beats → novel-cli review-beats {project.id} {chapter_id} --accept"
+            + (f"；或 --force 覆盖已有草稿（当前状态 {ch_status}）" if ch_status in _redraft_ok else "")
+        )
 
     bible = project.project_root / "bible"
     world_setting = json.loads((bible / "world.json").read_text(encoding="utf-8"))
@@ -78,19 +106,43 @@ def run(
         if isinstance(raw_rel, list):
             all_relationships = [r for r in raw_rel if isinstance(r, dict)]
 
+    snapshot_per_beat = bool((project.runtime_options or {}).get("snapshotPerBeat", False))
     snapshot = materialize_current_snapshot(project.project_root)
+
+    writing_directives: list = []
+    if should_inject_writing_directives(project.raw):
+        writing_directives = collect_writing_directives(
+            project_root=project.project_root,
+            chapter=chapter,
+            scope="chapter",
+        )
+    writing_directives_text = format_directives_for_prompt(writing_directives)
+    rules_prompt_text = ""
+    if should_inject_rules_prompt(project.raw):
+        rules_prompt_text = build_rules_prompt_bundle(
+            project_root=project.project_root,
+            project_raw=project.raw,
+            chapter=chapter,
+        )
 
     drafts_dir = project.project_root / "drafts" / chapter_id
     drafts_dir.mkdir(parents=True, exist_ok=True)
 
     written: list[dict[str, Any]] = []
+    prior_summaries: list[str] = []
+    previous_tail = ""
+    beats_by_index = {int(b.get("index", 0)): b for b in beats if b.get("index")}
+
     for beat in beats:
         scene_id_default = _default_scene_id(chapter_id, beat.get("index", 1))
         out_json = drafts_dir / f"{scene_id_default}.json"
         out_md = drafts_dir / f"{scene_id_default}.draft.md"
         if out_json.exists() and not force:
-            # 已写过的场景：复用磁盘版本，避免重新计费。
-            written.append(json.loads(out_json.read_text(encoding="utf-8")))
+            # 已写过的场景：复用磁盘版本，但仍纳入章内前序链供后续 beat 承接。
+            cached = json.loads(out_json.read_text(encoding="utf-8"))
+            written.append(cached)
+            prior_summaries.append(summarize_scene_for_chain(cached, beat))
+            previous_tail = excerpt_tail(cached.get("body", ""))
             continue
 
         # 只挑本 beat 的在场角色给 SceneWriter（控制 prompt 体积）
@@ -103,20 +155,50 @@ def run(
             if r.get("from") in beat_pids or r.get("to") in beat_pids
         ]
 
+        if snapshot_per_beat:
+            beat_story_time = str(beat.get("storyTime") or chapter.get("storyTimeStart") or "INIT")
+            beat_snapshot = replay_until_story_time(project.project_root, beat_story_time)
+        else:
+            beat_snapshot = snapshot
+
+        beat_idx = int(beat.get("index") or 1)
+        prev_beat = beats_by_index.get(beat_idx - 1)
+        prev_closing = (prev_beat.get("closingHook") or "").strip() if prev_beat else ""
+
         ctx = AgentContext(
             project=project, global_config=global_config, llm=llm,
             extra={
                 "beat": beat,
-                "worldSnapshot": snapshot,
+                "chapter": chapter,
+                "worldSnapshot": beat_snapshot,
                 "worldSetting": world_setting,
                 "styleProfile": style,
                 "relevantCharacters": beat_chars,
                 "relevantRelationships": beat_relationships,
                 "styleExamples": [],  # MVP：暂不接 retrieve_style_examples
+                "writingDirectives": writing_directives,
+                "writingDirectivesText": writing_directives_text,
+                "rulesPromptText": rules_prompt_text,
+                "priorScenesInChapter": format_prior_scenes_block(prior_summaries),
+                "previousSceneTail": previous_tail or "（无——本章第一个场景）",
+                "previousBeatClosingHook": prev_closing or "（无）",
+                "beatBoundaryBlock": build_beat_boundary_block(
+                    beat,
+                    is_first=not prior_summaries,
+                    hook_handoff=build_hook_handoff_directive(prev_beat, beat),
+                ),
+                "hookHandoffDirective": build_hook_handoff_directive(prev_beat, beat),
+                "completedEventsBlock": format_completed_events_block(
+                    detect_completed_events(prior_summaries, previous_tail),
+                ),
+                "isFirstSceneInChapter": not prior_summaries,
             },
         )
         result = SceneWriterAgent(ctx).run()
         draft = result.payload
+
+        prior_summaries.append(summarize_scene_for_chain(draft, beat))
+        previous_tail = excerpt_tail(draft.get("body", ""))
 
         # 写主体 JSON
         out_json.parent.mkdir(parents=True, exist_ok=True)

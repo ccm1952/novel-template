@@ -9,7 +9,7 @@ description: 把指定 novel-template 项目里所有处于 PLANNED 状态的章
 
 ## ✅ 你**应该**做
 
-1. 调用 `novel-cli` 命令完成 Stage 2.B-2.G 的全流程：`beats` → `chapter` → 看 ai-validation → review accept → `persist`。
+1. **优先**用 `novel-cli chapter-batch <project_id> --from <ch> --to <ch>` 批量跑 `beats` → `review-beats` → `chapter` → `persist`（需 `hitl.autoAcceptPolicy` 非 `never`）；否则逐章调用 CLI 完成 Stage 2.B-2.G。
 2. 在 ai-validation 报告未过时，按"失败处理决策树"自动决策（见下文）。
 3. 自动用 `--mode stop` 写 `review-form.md`、用文件编辑工具把模板改成 accept、再 `--mode resume`。
 4. 跑完所有 PLANNED 章节后，运行 `novel-cli qa <project>` 出终审报告，并把结果总结给用户。
@@ -37,7 +37,15 @@ source ~/.zshrc  # 确保 novel-cli 在 PATH
 
 如果一个 PLANNED 章节都没有：直接回复"全部章节都已推进，无需补全"，并展示状态汇总表，**停**。
 
-## Step 1 · 逐章推进（按 index 升序）
+## Step 1 · 批量或逐章推进（按 index 升序）
+
+若项目已配置 `hitl.autoAcceptPolicy`（如 `when_gate_pass` / `when_no_critical`），可先尝试：
+
+```bash
+novel-cli chapter-batch <project_id> --from <首章> --to <末章> --accept-beats --auto-persist
+```
+
+批量失败或需人工审稿的章节，再回退到下方逐章流程。
 
 对每个 PLANNED 章节 `<ch>`，**严格按顺序**执行：
 
@@ -47,7 +55,15 @@ source ~/.zshrc  # 确保 novel-cli 在 PATH
 novel-cli beats <project_id> <ch>
 ```
 
-期望：`status: PLANNED → BEATS_READY`，落 `beats/<ch>.json`。
+期望：`status: PLANNED → BEATS_AWAITING_HUMAN`，落 `beats/<ch>.json`。
+
+### 1.1b review-beats（确认 Beat 规划）
+
+```bash
+novel-cli review-beats <project_id> <ch> --accept
+```
+
+期望：`status: BEATS_AWAITING_HUMAN → BEATS_READY`。未确认前**禁止**跑 `chapter`。
 
 ### 1.2 drafting + ai-validation
 

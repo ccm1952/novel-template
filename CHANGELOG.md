@@ -19,7 +19,46 @@
 
 ### 新增
 
-- **`novel-cli backfill-events <project>` 新命令** —— 一次性补齐跨章 metadata 事件。
+- **Runtime · 戏剧结论簇（dramatic_resolution）**
+  - 提出退婚 vs 主角回应分拆；`check_beat_scope_bleed` / `R-INTRA-CHAPTER-RESOLUTION-01` 拦截同章重复撕约、三年之约。
+
+- **Runtime · 章内场景链（scene chain）**
+  - drafting 注入前序场景摘要 / 末尾正文 / Beat opening·closingHook / 已完成主事件；
+  - `check_intra_chapter_continuity` 写后校验（重复测验、时间倒流）；
+  - `--force` 可在 `ESCALATED_TO_HUMAN` 等状态下重跑草稿。
+
+- **Runtime 迭代 3：规则双通道 + window 扫描 + chapter-batch**
+  - **E 规则双通道**：`runtime/rules_prompt.py` 写前注入 brief/world tabu/`writingDirectives`；`check_writing_directives` 写后校验；`project.runtime.injectRulesPrompt` / `validateWritingDirectives`。
+  - **F2 window 扫描**：`run_longform_window_audit(mode=window)`；`novel-cli window-audit`；`persist` 每 N 章（`longformAuditTriggerEveryN`）自动触发，报告 `qa/window-reports/<ch>.json`。
+  - **F3 chapter-batch**：`novel-cli chapter-batch` 批量 `beats` → `review-beats` → `chapter` → `persist`。
+  - Schema：`Project.runtime` 新增 `longformWindowSize`、`longformAuditTriggerEveryN` 等。
+  - 测试：`runtime/tests/test_iter3.py`（5 用例）；全量 150 passed。
+
+- **Runtime · longform-continuity-auditor（Slice 1 · qa final + Slice 2 · incremental）**
+  - `runtime/skills/longform.py` + `longform_extra.py`：offscreen / chronology / subplot / arc / travel / decay / drip / length_balance / death。
+  - `lengthCategory ∈ {novella, novel}` 时 `novel-cli qa` 自动跑 **final** 全套 skill；`novel-cli qa --longform-llm` 可选 LLM 补漏。
+  - **incremental**：`novel-cli chapter` / `validate-chapter` 在 AI 自检后追加长篇审计，issues 并入 `ai-validation.json`，并写 `drafts/<ch>/longform-incremental.json`。
+  - `events.replay_event_list` + 按章过滤快照（深拷贝防 replay 污染）。
+  - 测试：`runtime/tests/test_longform_skills.py`（12+ 用例）。
+
+### 新增
+
+- **Runtime Phase 4（A 路径）：各 stage 自动产元数据事件** —— 从零起的新项目无需 `backfill-events` 即可让 `qa` 拿到完整 `WorldSnapshot`（004 端到端实测：backfill 缺口 0、`qa` 直接 pass）。
+  - **`preparation`**：`character_introduced`，consequences 完整 merge `core` + `modules`。
+  - **`drafting`**：`scene_confirmed` 替代 `bible_revision`；可选 `SceneDraft.exitState` 物化情绪与关系（`relation_update`）。
+  - **`review accept`**：`chapter_confirmed` 带 `completedChapterIds` / `completedOutlineNodeIds` consequences；结局章另发 `character_attribute_change` 弧线终态。
+  - **`backfill-events`**：角色物化与 preparation 对齐（`core` + `modules` 嵌套结构）。
+  - **spec**：`SceneDraft.schema.json` 新增可选 `exitState`；`scene-writer` prompt 注入 `relevantRelationships`。
+  - **测试**：`test_preparation_emits_character_introduced`、`test_drafting_emits_scene_confirmed`、`test_review_emits_arc_events`、`test_qa_rematerializes_snapshot` 等；`pytest runtime/tests/` 共 121 passed。
+
+### 修复
+
+- **`qa` / `deliver` 入口自动 `materialize_current_snapshot`** —— 修复上游 stage append 事件后 `state/current.json` 滞后导致 qa 误判。
+- **`drafting`**：兼容 `bible/relationships.json` 裸 list 与 `{"items": []}` 两种历史格式。
+
+### 新增
+
+- **`novel-cli backfill-events <project>` 新命令** —— 一次性补齐跨章 metadata 事件（**老项目兜底**；A 路径之后的新项目通常不需要）。
   - **背景**：早期 runtime 的 `persist` / `drafting` / `preparation` 没在 `events.jsonl` 写入足够的"角色物化 / 大纲节点完成 / 章节完成 / 弧线推进"事件，导致 `state/current.json` 中 `characters` / `completedChapterIds` / `completedOutlineNodeIds` 长期为空，进而让 `qa` 的跨章 skill 拿不到数据、误报 critical。
   - **本命令**会扫描 `bible/characters` + `chapters.json` + `outline.json` 与现有 `events.jsonl` 对照，**只在末尾追加**缺失的事件（按 spec 不可变约束）：
     - `character_introduced` × N — 把 bible 角色物化到 `snapshot.characters`

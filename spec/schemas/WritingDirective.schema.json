@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-template/spec/schemas/WritingDirective.schema.json",
+  "title": "写作指令（WritingDirective）",
+  "description": "全书 / 章节级可扩展的写作与校验要求。写前注入 Agent prompt，写后可由 check_writing_directives / check_intents_coverage 等 skill 校验。",
+  "type": "object",
+  "required": ["id", "severity", "scope", "text"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "指令 ID",
+      "pattern": "^wd-[a-zA-Z0-9_-]{1,64}$"
+    },
+    "severity": {
+      "type": "string",
+      "description": "违反时的 issue 严重级别",
+      "enum": ["must", "should", "nice"]
+    },
+    "scope": {
+      "type": "string",
+      "description": "作用范围",
+      "enum": ["chapter", "beat", "scene"]
+    },
+    "text": {
+      "type": "string",
+      "description": "指令正文（中文）",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "ruleIds": {
+      "type": "array",
+      "description": "关联的规则 ID（可选，供校验 skill 引用）",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "maxItems": 8
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "是否启用",
+      "default": true
+    }
+  }
+}

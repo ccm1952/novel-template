@@ -38,7 +38,15 @@ class SceneWriterAgent(BaseAgent):
         # 注入与 beat 在场角色相关的 Relationship 列表（drafting 已按 beat.participantIds 过滤）。
         # LLM 输出 exitState.relationshipDeltas[].relationshipId 时必须从这里选。
         base["relevantRelationships"] = json.dumps(ex.get("relevantRelationships", []), ensure_ascii=False, indent=2)
-        base["intents"] = "（请在生成 SceneDraft.intents 字段时自行构思每位在场角色的 intent；MVP 不单独调用 CharacterVoicer。）"
+        chapter = ex.get("chapter") or {}
+        base["chapterSummary"] = chapter.get("summary") or chapter.get("title") or ""
+        base["chapterPurpose"] = chapter.get("purpose") or ""
+        base["writingDirectivesText"] = ex.get("writingDirectivesText", "（无额外写作指令）")
+        base["intents"] = (
+            "请在 SceneDraft.intents 中为每位 beat 在场角色输出一项 Intent"
+            "（characterId、actionSummary 必填；drivenByGoalId、dialogueGist、emotion 建议填写）。"
+            "正文 body 须与 intents 对齐。"
+        )
         base["styleExamples"] = json.dumps(ex.get("styleExamples", []), ensure_ascii=False, indent=2)
         return base
 
@@ -74,7 +82,28 @@ class SceneWriterAgent(BaseAgent):
             f"- `exitState.characterEmotions[].characterId` 必须从 beat.participantIds 中选：`{beat_pids}`；\n"
             f"- `exitState.relationshipDeltas[].relationshipId` 必须从下面列表中选（无可选时该数组留空）：`{rel_ids}`；\n"
             "- `exitState` 字段表达本场景结束后角色情绪与关系的变化，是 drafting stage 写 scene_confirmed.consequences 的依据。"
-            "数值过大会被 schema 拒绝（情绪 stress/energy ∈ [0,1]，关系 delta ∈ [-0.5,0.5]）；无变化时整段省略或留空数组皆可。"
+            "数值过大会被 schema 拒绝（情绪 stress/energy ∈ [0,1]，关系 delta ∈ [-0.5,0.5]）；无变化时整段省略或留空数组皆可。\n"
+            f"- 本章背景梗概（**仅供理解，禁止在本场景写完**）："
+            f"{self.ctx.extra.get('chapter', {}).get('summary', '（无）')}；\n"
+            f"- 本章叙事目的：{self.ctx.extra.get('chapter', {}).get('purpose', '（无）')}；\n"
+            f"- 本章写作指令：\n{self.ctx.extra.get('writingDirectivesText', '（无）')}\n"
+            f"- 须遵守的规则与禁忌：\n{self.ctx.extra.get('rulesPromptText', '（无）')}\n\n"
+            "## 章内场景链（必须遵守）\n\n"
+            f"### 本章已写场景（禁止重复其中主事件）\n"
+            f"{self.ctx.extra.get('priorScenesInChapter', '（无）')}\n\n"
+            f"### 上一场景正文末尾（下一场景须紧接此处继续）\n"
+            f"{self.ctx.extra.get('previousSceneTail', '（无）')}\n\n"
+            f"### 上一 Beat 收尾锚点\n"
+            f"{self.ctx.extra.get('previousBeatClosingHook', '（无）')}\n\n"
+            f"### 本 Beat 边界\n"
+            f"{self.ctx.extra.get('beatBoundaryBlock', '')}\n\n"
+            f"### 前序已完成主事件（严禁重复）\n"
+            f"{self.ctx.extra.get('completedEventsBlock', '（无）')}\n\n"
+            "**硬规则**：\n"
+            "- 只写当前 Beat 的时间片；不得把后续 Beat 的情节提前写完；\n"
+            "- 若上一场景已完成某事件（如测验出结果、已离场），本场景不得从头再演一遍；\n"
+            "- 正文开头须自然承接「上一场景末尾」或本 Beat openingHook；\n"
+            "- 正文结尾须落在本 Beat closingHook 所描述的状态。"
         )
         return (text + extra_directive).strip()
 

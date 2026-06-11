@@ -10,9 +10,14 @@
 - snapshot    重放 events.jsonl 输出 WorldSnapshot
 - events      查看最近的事件
 - validate    校验项目内所有 JSON 是否符合 schema
-- split       Stage 1.5：把 outline 拆成 Chapter[]
-- beats       Stage 2：把指定章节拆成 Beat[]
-- chapter     Stage 3 + 3.5：写 SceneDraft 并跑 AI 自检
+- split       Stage 1.5：把 outline 拆成 Chapter[]（--author-only 校验手写章表）
+- validate-chapters  校验 chapters/chapters.json（作者驱动）
+- import-brief  从 bible/author-brief.json 导入作者总表
+- chapter-batch  批量 beats → review-beats → chapter → persist
+- window-audit   长篇滑动窗口一致性扫描
+- beats       Stage 2：把指定章节拆成 Beat[]（完成后待 review-beats 确认）
+- review-beats  Stage 2.A′：确认 Beat 规划（--accept / --revise / repl）
+- chapter     Stage 3 + 3.5：写 SceneDraft 并跑 AI 自检（需 BEATS_READY）
 - validate-chapter  单独跑章节 AI 自检（不写新草稿）
 - review      Stage 3.6 HITL：人工审稿（repl / editor / stop / resume）
 - revise      Stage 3.7：按 RevisionBrief 修订 scene，产出 draftVersion+1
@@ -504,6 +509,10 @@ _STUB_MESSAGE = (
 def split_cmd(
     project_id: str = typer.Argument(...),
     force: bool = typer.Option(False, "--force", "-f", help="覆盖已有 chapters/chapters.json"),
+    author_only: bool = typer.Option(
+        False, "--author-only",
+        help="仅校验已有 chapters/chapters.json（不调用 LLM；等同 authoringMode=author_driven）",
+    ),
 ) -> None:
     """Stage 1.5：把 outline 拆成 Chapter[]，落盘 chapters/chapters.json。"""
     cfg, project = _load(project_id)
@@ -514,10 +523,12 @@ def split_cmd(
     llm = LLMClient(cfg)
     install_tracer_if_enabled(llm, cfg, project)
 
-    console.print("[cyan]→ 拆章节...")
+    label = "校验章表" if author_only or (project.runtime_options or {}).get("authoringMode") == "author_driven" else "拆章节"
+    console.print(f"[cyan]→ {label}...")
     try:
         chapters = run_split(
             project=project, global_config=cfg, llm=llm, force=force,
+            author_only=author_only,
         )
     except NovelError as e:
         _print_error(e)
@@ -535,7 +546,66 @@ def split_cmd(
         )
     )
     console.print(
-        "[dim]下一步：novel-cli beats " + project_id + " <chapter-id>（Phase 2.B 实装中）"
+        "[dim]下一步：novel-cli beats " + project_id + " <chapter-id>"
+    )
+
+
+@app.command("validate-chapters")
+def validate_chapters_cmd(
+    project_id: str = typer.Argument(...),
+) -> None:
+    """校验 chapters/chapters.json（作者驱动章表：章数、时间线、字数和、大纲覆盖）。"""
+    cfg, project = _load(project_id)
+    from .stages.chapter_validate import run_validate
+
+    try:
+        report = run_validate(project=project, schemas_dir=cfg.schemas_dir)
+    except NovelError as e:
+        _print_error(e)
+        raise typer.Exit(1) from e
+
+    console.print(
+        Panel(
+            f"章节数：{report['chapterCount']}（区间 {report['bounds']}）\n"
+            f"预估总字数：{report['totalEstimatedWords']} / target {report['targetWords']}\n"
+            f"lengthCategory：{report['lengthCategory']}",
+            title="✓ 章表校验通过",
+            border_style="green",
+        )
+    )
+
+
+@app.command("import-brief")
+def import_brief_cmd(
+    project_id: str = typer.Argument(...),
+    file: str = typer.Option("", "--file", "-f", help="author-brief.json 路径（默认 bible/author-brief.json）"),
+    force: bool = typer.Option(False, "--force", help="覆盖已有 bible / chapters 文件"),
+) -> None:
+    """从 bible/author-brief.json 导入作者总表（背景 / 人物 / 大纲 / 章表）。"""
+    cfg, project = _load(project_id)
+    from pathlib import Path as P
+    from .stages.import_brief import run as run_import
+
+    brief_path = P(file) if file else None
+    try:
+        result = run_import(
+            project=project, global_config=cfg,
+            brief_path=brief_path, force=force,
+        )
+    except NovelError as e:
+        _print_error(e)
+        raise typer.Exit(1) from e
+
+    lines = "\n".join(f"  - {w}" for w in result.get("written", []))
+    extra = ""
+    if cv := result.get("chapterValidation"):
+        extra = f"\n\n章表：{cv['chapterCount']} 章，合计 ~{cv['totalEstimatedWords']} 字"
+    console.print(
+        Panel(
+            lines + extra + "\n\n下一步：novel-cli split " + project_id + " --author-only",
+            title="✓ 作者总表已导入",
+            border_style="green",
+        )
     )
 
 
@@ -578,8 +648,76 @@ def beats_cmd(
         )
     )
     console.print(
-        "[dim]下一步：novel-cli chapter " + project_id + " " + chapter_id + "（Phase 2.C 实装中）"
+        "[yellow]下一步：确认 Beat 规划[/yellow]\n"
+        f"  novel-cli review-beats {project_id} {chapter_id} --accept\n"
+        f"  或交互审稿：novel-cli review-beats {project_id} {chapter_id}\n"
+        "[dim]确认后再跑：novel-cli chapter " + project_id + " " + chapter_id
     )
+
+
+@app.command("review-beats")
+def review_beats_cmd(
+    project_id: str = typer.Argument(...),
+    chapter_id: str = typer.Argument(...),
+    accept: bool = typer.Option(False, "--accept", help="直接接受当前 Beat 规划"),
+    revise: str = typer.Option("", "--revise", help="要求重规划 Beat（备注）"),
+    mode: str = typer.Option(
+        "repl", "--mode", "-m",
+        help="审稿模式：repl（交互） / accept（同 --accept）",
+    ),
+    author: str = typer.Option("human", "--author", help="审稿人标识"),
+) -> None:
+    """Stage 2.A′：Beat 规划人工确认。accept 后章节进入 BEATS_READY，方可 novel-cli chapter。"""
+    cfg, project = _load(project_id)
+    from .stages.beat_review import run_accept, run_repl, run_request_revision
+
+    try:
+        if accept or mode.lower() == "accept":
+            result = run_accept(
+                project=project, global_config=cfg,
+                chapter_id=chapter_id, author=author,
+            )
+            console.print(
+                Panel(
+                    f"已确认 {len(result.get('beats') or [])} 个 beat。\n"
+                    f"章节状态 → BEATS_READY\n\n"
+                    f"下一步：novel-cli chapter {project_id} {chapter_id}",
+                    title="✓ Beat 规划已确认",
+                    border_style="green",
+                )
+            )
+            return
+        if revise:
+            result = run_request_revision(
+                project=project, global_config=cfg,
+                chapter_id=chapter_id, notes=revise, author=author,
+            )
+            console.print(
+                Panel(
+                    f"已记录修订意见：{result.get('notes', '')}\n"
+                    f"beats 文件已删除，章节 → PLANNED\n\n"
+                    f"请重跑：novel-cli beats {project_id} {chapter_id} --force",
+                    title="↻ 要求重规划 Beat",
+                    border_style="yellow",
+                )
+            )
+            return
+        result = run_repl(
+            project=project, global_config=cfg,
+            chapter_id=chapter_id, author=author,
+            output_fn=console.print,
+            input_fn=lambda prompt: typer.prompt(prompt),
+        )
+        kind = result.get("kind", "")
+        if kind == "accept":
+            console.print("[green]✓ Beat 规划已确认 → BEATS_READY[/green]")
+        elif kind == "request_revision":
+            console.print("[yellow]↻ 已要求重规划，请 novel-cli beats --force[/yellow]")
+        else:
+            console.print("[dim]已退出，状态保持 BEATS_AWAITING_HUMAN[/dim]")
+    except NovelError as e:
+        _print_error(e)
+        raise typer.Exit(1) from e
 
 
 @app.command("chapter")
@@ -660,12 +798,27 @@ def chapter_cmd(
         raise typer.Exit(1) from e
 
     _print_gate(gate, drafts_dir)
-    console.print(
-        "[yellow]章节级 HITL[/yellow] 在 Phase 2.E 实装中。"
-        "\n[dim]当前可手动审阅草稿与自检报告："
-        f"\n  open {drafts_dir}/ai-validation.md"
-        f"\n  open {drafts_dir}/scene-*.draft.md"
-    )
+    auto = gate.get("autoAccept") or {}
+    if auto.get("autoAccepted"):
+        console.print(
+            Panel(
+                f"策略：{auto.get('mode', '')}\n"
+                f"原因：{auto.get('reason', '')}\n"
+                f"状态：CONFIRMED（可 novel-cli persist {project_id} {chapter_id}）",
+                title="✓ 已按 autoAcceptPolicy 自动接受",
+                border_style="green",
+            )
+        )
+    elif gate.get("pass"):
+        console.print(
+            "[yellow]待人工审稿：[/yellow]"
+            f" novel-cli review {project_id} {chapter_id}"
+            f"\n[dim]报告：{drafts_dir}/ai-validation.md"
+        )
+    else:
+        console.print(
+            "[yellow]自检未通过[/yellow]，请修订后重跑 validate-chapter 或 revise。"
+        )
 
 
 @app.command("validate-chapter")
@@ -719,6 +872,9 @@ def _print_gate(gate: dict, drafts_dir: Path) -> None:
     )
     if gate.get("retryHint"):
         body += f"原因: {gate['retryHint']}\n"
+    auto = gate.get("autoAccept") or {}
+    if auto:
+        body += f"autoAccept: {auto.get('autoAccepted')} ({auto.get('reason', auto.get('mode', ''))})\n"
     body += f"\n报告: {drafts_dir}/ai-validation.json\n      {drafts_dir}/ai-validation.md"
     console.print(Panel(body, title=title, border_style=style))
 
@@ -930,6 +1086,115 @@ def persist_cmd(
             border_style="green",
         )
     )
+    wa = result.get("windowAudit")
+    if wa and not wa.get("skipped"):
+        style = "green" if wa.get("pass") else "yellow"
+        console.print(
+            Panel(
+                f"window 审计：critical={wa.get('criticalCount', 0)}，"
+                f"issues={wa.get('issueCount', 0)}\n"
+                f"报告：{wa.get('reportPath', '')}",
+                title="长篇 window 扫描",
+                border_style=style,
+            )
+        )
+
+
+@app.command("window-audit")
+def window_audit_cmd(
+    project_id: str = typer.Argument(...),
+    chapter_id: str = typer.Argument(...),
+    window_size: int = typer.Option(0, "--window-size", help="窗口章数（0=用 project.runtime.longformWindowSize）"),
+) -> None:
+    """长篇 window 模式：扫描截至该章的最近 N 章，报告写入 qa/window-reports/。"""
+    cfg, project = _load(project_id)
+    from .stages.window_audit import run as run_window
+
+    ws = window_size if window_size > 0 else None
+    try:
+        result = run_window(
+            project=project, global_config=cfg,
+            chapter_id=chapter_id, window_size=ws,
+        )
+    except NovelError as e:
+        _print_error(e)
+        raise typer.Exit(1) from e
+
+    if result.get("skipped"):
+        console.print(f"[dim]跳过：{result.get('reason')}")
+        return
+
+    style = "green" if result.get("pass") else "red"
+    console.print(
+        Panel(
+            f"critical={result.get('criticalCount')} issues={result.get('issueCount')}\n"
+            f"报告：{result.get('reportPath')}",
+            title="✓ Window 审计完成" if result.get("pass") else "✗ Window 审计有问题",
+            border_style=style,
+        )
+    )
+
+
+@app.command("chapter-batch")
+def chapter_batch_cmd(
+    project_id: str = typer.Argument(...),
+    from_chapter: str = typer.Option("", "--from", help="起始章节 ID"),
+    to_chapter: str = typer.Option("", "--to", help="结束章节 ID"),
+    all_chapters: bool = typer.Option(
+        False, "--all", help="处理区间内全部章节（默认仅 PLANNED）",
+    ),
+    accept_beats: bool = typer.Option(
+        True, "--accept-beats/--no-accept-beats",
+        help="自动 accept Beat 规划",
+    ),
+    auto_persist: bool = typer.Option(
+        True, "--auto-persist/--no-auto-persist",
+        help="CONFIRMED 后自动 persist",
+    ),
+    stop_on_fail: bool = typer.Option(True, "--stop-on-fail/--continue-on-fail"),
+    force: bool = typer.Option(False, "--force", "-f"),
+) -> None:
+    """批量跑 beats → review-beats → chapter → persist（适合长篇 + autoAcceptPolicy）。"""
+    cfg, project = _load(project_id)
+    from .llm import LLMClient
+    from .stages.chapter_batch import run as run_batch
+    from .trace import install_tracer_if_enabled
+
+    llm = LLMClient(cfg)
+    install_tracer_if_enabled(llm, cfg, project)
+
+    console.print("[cyan]→ 批量章节流水线...")
+    try:
+        result = run_batch(
+            project=project, global_config=cfg, llm=llm,
+            from_chapter=from_chapter or None,
+            to_chapter=to_chapter or None,
+            only_planned=not all_chapters,
+            auto_accept_beats=accept_beats,
+            auto_persist=auto_persist,
+            stop_on_fail=stop_on_fail,
+            force=force,
+        )
+    except NovelError as e:
+        _print_error(e)
+        raise typer.Exit(1) from e
+
+    lines = []
+    for r in result.get("results", []):
+        mark = "✓" if r.get("ok") else "✗"
+        lines.append(
+            f"{mark} {r.get('chapterId')}  "
+            f"{' → '.join(r.get('steps') or [])}  "
+            f"{r.get('finalStatus', r.get('error', ''))}"
+        )
+    console.print(
+        Panel(
+            "\n".join(lines)
+            + f"\n\n成功 {result.get('succeeded')}/{result.get('processed')}",
+            title="批量章节结果",
+            border_style="green" if result.get("succeeded") == result.get("processed") else "yellow",
+        )
+    )
 
 
 @app.command("backfill-events")
@@ -1011,6 +1276,10 @@ def qa_cmd(
         False, "--deep",
         help="启用全文 LLM 跨章一致性扫描（额外 1 次 large 调用）",
     ),
+    longform_llm: bool = typer.Option(
+        False, "--longform-llm",
+        help="长篇（novella/novel）在程序化 longform skill 后再调 LLM 补漏（额外 1 次 large）",
+    ),
 ) -> None:
     """Stage 5 QA：全文终审（程序化判官 + 可选 LLM Director / Deep 扫描）。
 
@@ -1024,7 +1293,7 @@ def qa_cmd(
     from .trace import install_tracer_if_enabled
 
     llm: LLMClient | None = None
-    if use_llm_director or deep:
+    if use_llm_director or deep or longform_llm:
         llm = LLMClient(cfg)
         install_tracer_if_enabled(llm, cfg, project)
 
@@ -1033,6 +1302,7 @@ def qa_cmd(
         gate = run_qa(
             project=project, global_config=cfg, llm=llm,
             force=force, use_llm_director=use_llm_director, deep=deep,
+            longform_llm=longform_llm,
         )
     except NovelError as e:
         _print_error(e)
@@ -1052,7 +1322,8 @@ def qa_cmd(
         f"should={counts[2]}, nice={counts[3]}",
         f"nextAction:  {gate['nextAction']}",
         f"deep:        {'on' if deep else 'off'}    "
-        f"LLM Director: {'on' if use_llm_director else 'off'}",
+        f"LLM Director: {'on' if use_llm_director else 'off'}    "
+        f"longform LLM: {'on' if longform_llm else 'off'}",
         "",
         f"报告: {(project.project_root / 'qa' / 'final-qa.json').relative_to(project.project_root)}",
         f"      {(project.project_root / 'qa' / 'final-qa.md').relative_to(project.project_root)}",

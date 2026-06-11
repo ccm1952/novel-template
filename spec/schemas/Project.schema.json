@@ -138,8 +138,76 @@
         },
         "autoAcceptIfNoIssue": {
           "type": "boolean",
-          "description": "AI 校验无 critical issue 且分数达标时是否自动接受",
+          "description": "（兼容字段）等同 autoAcceptPolicy.mode=when_gate_pass",
           "default": false
+        },
+        "beatPlanConfirmation": {
+          "type": "object",
+          "description": "Beat 规划确认门配置",
+          "additionalProperties": false,
+          "properties": {
+            "required": {
+              "type": "boolean",
+              "description": "beats 后是否必须 review-beats 确认",
+              "default": true
+            },
+            "allowSkipWhenHandWritten": {
+              "type": "boolean",
+              "description": "手写 beats 且 beatPlanVersion=0 时可跳过确认（预留）",
+              "default": true
+            }
+          }
+        },
+        "autoAcceptPolicy": {
+          "type": "object",
+          "description": "AI 自检后的自动接受策略（跳过 AWAITING_HUMAN）",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": ["never", "when_no_critical", "when_gate_pass", "always"],
+              "default": "never"
+            },
+            "applyFromChapterIndex": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999,
+              "default": 1
+            },
+            "applyToChapterIndex": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999,
+              "description": "null 表示全书"
+            },
+            "conditions": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "maxCriticalCount": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0 },
+                "maxMustCount": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0 },
+                "minStyleOverall": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.6 },
+                "minGateOverall": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.7 }
+              }
+            },
+            "longformDefaults": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": { "type": "boolean", "default": true },
+                "modeWhenLengthCategoryIn": {
+                  "type": "array",
+                  "items": { "type": "string", "enum": ["novella", "novel"] },
+                  "default": ["novella", "novel"]
+                },
+                "defaultMode": {
+                  "type": "string",
+                  "enum": ["never", "when_no_critical", "when_gate_pass", "always"],
+                  "default": "when_no_critical"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -215,6 +283,51 @@
           "type": "number",
           "description": "本项目允许消耗的总成本（美元）。不设则无限制。",
           "minimum": 0
+        },
+        "injectWritingDirectives": {
+          "type": "boolean",
+          "description": "写作 / Beat 规划时是否注入 writingDirectives 到 Agent prompt",
+          "default": true
+        },
+        "validateIntentsCoverage": {
+          "type": "boolean",
+          "description": "AI 自检时是否校验 SceneDraft.intents 覆盖率",
+          "default": true
+        },
+        "authoringMode": {
+          "type": "string",
+          "description": "author_driven：作者手写 chapters.json，split 仅校验；ai_assisted：AI 拆章",
+          "enum": ["author_driven", "ai_assisted"],
+          "default": "ai_assisted"
+        },
+        "snapshotPerBeat": {
+          "type": "boolean",
+          "description": "drafting 时按 beat.storyTime 截断 WorldSnapshot",
+          "default": false
+        },
+        "injectRulesPrompt": {
+          "type": "boolean",
+          "description": "写作时是否注入 brief/world 规则与禁忌到 Agent prompt",
+          "default": true
+        },
+        "validateWritingDirectives": {
+          "type": "boolean",
+          "description": "AI 自检时是否校验写作指令与禁忌",
+          "default": true
+        },
+        "longformWindowSize": {
+          "type": "integer",
+          "description": "长篇 window 模式滑动窗口章数",
+          "minimum": 2,
+          "maximum": 20,
+          "default": 5
+        },
+        "longformAuditTriggerEveryN": {
+          "type": "integer",
+          "description": "每 N 章 persist 后触发 window 审计（0=禁用）",
+          "minimum": 0,
+          "maximum": 50,
+          "default": 5
         }
       }
     },

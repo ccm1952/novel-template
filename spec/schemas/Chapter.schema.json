@@ -133,6 +133,7 @@
       "description": "本章节当前状态（见 hitl-protocol.md 的状态机）",
       "enum": [
         "PLANNED",
+        "BEATS_AWAITING_HUMAN",
         "BEATS_READY",
         "DRAFTING_DONE",
         "AI_VALIDATING",
@@ -165,6 +166,28 @@
       "type": "object",
       "description": "本章节临时覆盖的风格字段（按 StyleProfile.schema.json 的子集）。仅在偶尔的特殊章节使用，不建议常态化。",
       "additionalProperties": true
+    },
+    "writingDirectives": {
+      "type": "array",
+      "description": "本章专属写作 / 校验指令（结构化）。与 notes 互补；写前注入 Agent，写后可校验。",
+      "items": { "$ref": "WritingDirective.schema.json" },
+      "maxItems": 32
+    },
+    "beatPlanVersion": {
+      "type": "integer",
+      "description": "Beat 规划版本号；每次重跑 BeatPlanner 递增",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "beatPlanConfirmedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Beat 规划被人 accept 的时间"
+    },
+    "beatPlanConfirmedBy": {
+      "type": "string",
+      "description": "确认人标识（human / auto 等）",
+      "maxLength": 64
     },
     "notes": {
       "type": "string",

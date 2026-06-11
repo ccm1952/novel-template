@@ -1,0 +1,86 @@
+{
+  "_comment": "复制到 <project>/bible/author-brief.json 后填写，运行 novel-cli import-brief <id> --force",
+  "project": {
+    "targetWords": 80000,
+    "lengthCategory": "novel",
+    "runtime": {
+      "authoringMode": "author_driven",
+      "snapshotPerBeat": true
+    },
+    "hitl": {
+      "autoAcceptPolicy": {
+        "mode": "when_no_critical",
+        "conditions": {
+          "maxCriticalCount": 0,
+          "maxMustCount": 2,
+          "minStyleOverall": 0.55
+        },
+        "longformDefaults": {
+          "enabled": true,
+          "defaultMode": "when_no_critical"
+        }
+      }
+    }
+  },
+  "storyBrief": {
+    "id": "brief-001",
+    "projectId": "REPLACE_PROJECT_ID",
+    "createdAt": "2026-06-09T10:00:00Z",
+    "genre": "（题材）",
+    "lengthCategory": "novel",
+    "language": "zh-CN",
+    "premise": "（一句话前提）",
+    "themes": ["主题1"],
+    "targetWords": 80000,
+    "constraints": {
+      "minChapters": 25,
+      "maxChapters": 40,
+      "globalWritingDirectives": []
+    }
+  },
+  "world": {
+    "id": "world-main",
+    "projectId": "REPLACE_PROJECT_ID",
+    "createdAt": "2026-06-09T10:00:00Z",
+    "name": "（世界名）",
+    "summary": "（背景摘要）",
+    "places": []
+  },
+  "outline": {
+    "id": "outline-001",
+    "projectId": "REPLACE_PROJECT_ID",
+    "createdAt": "2026-06-09T10:00:00Z",
+    "structure": "three_act",
+    "acts": [],
+    "nodes": [],
+    "ending": { "nodeId": "node-ending", "tone": "open" }
+  },
+  "style": {
+    "id": "style-001",
+    "projectId": "REPLACE_PROJECT_ID",
+    "createdAt": "2026-06-09T10:00:00Z",
+    "name": "（风格名）",
+    "dialogueRatio": { "min": 0.25, "target": 0.35, "max": 0.5 }
+  },
+  "characters": [],
+  "relationships": [],
+  "chapters": [
+    {
+      "id": "ch-ep01",
+      "projectId": "REPLACE_PROJECT_ID",
+      "index": 1,
+      "title": "第一章",
+      "summary": "（本章梗概：AI 将据此拆 Beat 并写正文）",
+      "storyTimeStart": "2024-01-01T08:00:00",
+      "storyTimeEnd": "2024-01-01T22:00:00",
+      "participantIds": ["ch-001"],
+      "outlineNodeIds": ["node-001"],
+      "actId": "act-01",
+      "actPosition": "setup",
+      "estimatedWords": 3200,
+      "purpose": "（本章叙事目的）",
+      "status": "PLANNED",
+      "writingDirectives": []
+    }
+  ]
+}

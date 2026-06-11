@@ -32,13 +32,24 @@ from ..config import GlobalConfig, ProjectConfig
 from ..errors import StageError
 from ..events import append_event, materialize_current_snapshot
 from ..llm import LLMClient
+from ..dramatic_resolution import check_beat_scope_bleed
 from ..skills import (
+    check_intra_chapter_continuity,
+    collect_longform_issues,
     detect_continuity_issues,
     dialog_ratio_check,
+    is_longform_length,
     length_check,
+    run_longform_incremental_audit,
     score_text_style,
 )
+from ..skills.intents_coverage import check_intents_coverage
+from ..skills.longform_extra import resolve_length_category
+from ..rules_prompt import should_validate_writing_directives
+from ..skills.writing_directives_check import check_writing_directives
+from ..writing_directives import should_validate_intents_coverage
 from . import _chapter_state as cs
+from ._hitl_policy import try_apply_auto_accept
 
 
 def run(
@@ -102,6 +113,15 @@ def run(
         extra={},
     )
 
+    validate_intents = should_validate_intents_coverage(project.raw)
+    validate_wd = should_validate_writing_directives(project.raw)
+    all_chars_by_id: dict[str, dict[str, Any]] = {}
+    if chars_dir.exists():
+        for f in sorted(chars_dir.glob("*.json")):
+            c = json.loads(f.read_text(encoding="utf-8"))
+            if c.get("id"):
+                all_chars_by_id[c["id"]] = c
+
     # 逐场景跑校验
     per_scene_reports: list[dict[str, Any]] = []
     all_issues: list[dict[str, Any]] = []
@@ -117,6 +137,22 @@ def run(
         # 1) 确定性 skills
         scene_issues.extend(length_check(scene, beat))
         scene_issues.extend(dialog_ratio_check(scene, style))
+        if validate_intents:
+            scene_pids = scene.get("participants") or []
+            scene_chars = [
+                all_chars_by_id[p] for p in scene_pids
+                if p in all_chars_by_id
+            ]
+            scene_issues.extend(check_intents_coverage(scene, characters=scene_chars))
+        if validate_wd:
+            scene_issues.extend(check_writing_directives(
+                scene,
+                project_root=project.project_root,
+                project_raw=project.raw,
+                chapter=chapter,
+                style_profile=style,
+            ))
+        scene_issues.extend(check_beat_scope_bleed(scene, beat))
 
         style_payload: dict[str, Any] | None = None
 
@@ -156,6 +192,47 @@ def run(
             "style": _style_brief(style_payload),
         })
         all_issues.extend(scene_issues)
+
+    # 章内场景链：重复测验 / 时间倒流等（确定性，全章一次）
+    all_scene_bodies = [
+        json.loads(f.read_text(encoding="utf-8")) for f in scene_files
+    ]
+    for iss in check_intra_chapter_continuity(all_scene_bodies, beats_by_id=beat_by_id):
+        row = dict(iss)
+        row.setdefault("id", f"iss-{uuid.uuid4().hex[:12]}")
+        all_issues.append(row)
+
+    # 长篇 incremental 审计（Stage 3.5 增量，spec/pipeline.md §7.4）
+    longform_pack: dict[str, Any] | None = None
+    length_cat = resolve_length_category(project.project_root, project.raw)
+    if is_longform_length(length_cat):
+        outline = _read_json_if_exists(bible / "outline.json", {})
+        all_chars = _load_all_characters(chars_dir)
+        rels_raw = _read_json_if_exists(bible / "relationships.json", {"items": []})
+        relationships = (
+            rels_raw if isinstance(rels_raw, list) else (rels_raw.get("items") or [])
+        )
+        world_setting = _read_json_if_exists(bible / "world.json", {})
+        all_events = _read_all_events(project.project_root)
+        all_chapters = cs.load_chapters(project.project_root)
+        longform_pack = run_longform_incremental_audit(
+            project_root=project.project_root,
+            chapter_id=chapter_id,
+            length_category=length_cat,
+            chapters=all_chapters,
+            outline=outline,
+            characters=all_chars,
+            events=all_events,
+            world_setting=world_setting,
+            relationships=relationships,
+            current_snapshot=snapshot,
+        )
+        for iss in collect_longform_issues(longform_pack):
+            row = dict(iss)
+            row.setdefault("id", f"iss-{uuid.uuid4().hex[:12]}")
+            row.setdefault("createdBy", "ai-validation-stage:longform")
+            all_issues.append(row)
+        _write_longform_incremental_report(drafts_dir, longform_pack)
 
     # 聚合 + Gate 判定
     counts = _count_by_severity(all_issues)
@@ -202,7 +279,7 @@ def run(
         "nextAction": "proceed" if passed else "escalate_to_hitl",
         "createdAt": now,
         "createdBy": "ai-validation-stage",
-        "notes": _build_notes(per_scene_reports),
+        "notes": _build_notes(per_scene_reports, longform_pack=longform_pack),
     }
 
     # 落盘
@@ -231,10 +308,30 @@ def run(
         tags=["ai-validation", chapter_id, "pass" if passed else "fail"],
     )
 
-    # 状态推进：DRAFTING_DONE → AI_VALIDATED（通过）/ ESCALATED_TO_HUMAN（不通过）
-    next_status = "AI_VALIDATED" if passed else "ESCALATED_TO_HUMAN"
-    cs.safe_set_status(project.project_root, chapter_id, next_status)
+    # 状态推进 + 可选自动接受
+    auto_result: dict[str, Any] | None = None
+    if passed:
+        auto_result = try_apply_auto_accept(
+            project=project, chapter_id=chapter_id, gate=gate,
+        )
+        if auto_result and auto_result.get("autoAccepted"):
+            gate["autoAccept"] = auto_result
+            gate["nextAction"] = "auto_confirmed"
+            out_path.write_text(json.dumps(gate, ensure_ascii=False, indent=2), encoding="utf-8")
+            (drafts_dir / "ai-validation.md").write_text(
+                _to_markdown(gate, per_scene_reports), encoding="utf-8"
+            )
+            return gate
+        gate["autoAccept"] = auto_result or {"autoAccepted": False}
+        cs.safe_set_status(project.project_root, chapter_id, "AI_VALIDATED")
+    else:
+        gate["autoAccept"] = {"autoAccepted": False, "reason": "gate 未通过"}
+        cs.safe_set_status(project.project_root, chapter_id, "ESCALATED_TO_HUMAN")
 
+    out_path.write_text(json.dumps(gate, ensure_ascii=False, indent=2), encoding="utf-8")
+    (drafts_dir / "ai-validation.md").write_text(
+        _to_markdown(gate, per_scene_reports), encoding="utf-8"
+    )
     return gate
 
 
@@ -245,6 +342,47 @@ def _read_json_if_exists(path: Path, default: Any) -> Any:
     if not path.exists():
         return default
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _load_all_characters(chars_dir: Path) -> list[dict[str, Any]]:
+    if not chars_dir.exists():
+        return []
+    out: list[dict[str, Any]] = []
+    for f in sorted(chars_dir.glob("*.json")):
+        try:
+            out.append(json.loads(f.read_text(encoding="utf-8")))
+        except (OSError, json.JSONDecodeError):
+            continue
+    return out
+
+
+def _read_all_events(project_root: Path) -> list[dict[str, Any]]:
+    p = project_root / "state" / "events.jsonl"
+    if not p.exists():
+        return []
+    out: list[dict[str, Any]] = []
+    for ln in p.read_text(encoding="utf-8").splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        try:
+            out.append(json.loads(ln))
+        except json.JSONDecodeError:
+            continue
+    return out
+
+
+def _write_longform_incremental_report(
+    drafts_dir: Path,
+    pack: dict[str, Any] | None,
+) -> None:
+    if not pack or not pack.get("enabled"):
+        return
+    path = drafts_dir / "longform-incremental.json"
+    path.write_text(
+        json.dumps(pack, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
 
 
 def _read_recent_events(project_root: Path, n: int = 20) -> list[dict[str, Any]]:
@@ -295,14 +433,26 @@ def _style_brief(payload: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
-def _build_notes(per_scene: list[dict[str, Any]]) -> str:
+def _build_notes(
+    per_scene: list[dict[str, Any]],
+    longform_pack: dict[str, Any] | None = None,
+) -> str:
     parts = []
     for r in per_scene:
         style = r.get("style") or {}
         ov = style.get("overall")
         ov_s = f"{ov:.2f}" if isinstance(ov, (int, float)) else "n/a"
         parts.append(f"{r['sceneId']} 字数 {r['wordCount']} / issue {r['issueCount']} / style {ov_s}")
-    return "；".join(parts)
+    if longform_pack and longform_pack.get("enabled") and not longform_pack.get("skipped"):
+        lf = longform_pack.get("skills") or {}
+        parts.append(
+            "longform incremental: "
+            + ", ".join(
+                f"{k}={v.get('score')}" for k, v in lf.items()
+                if isinstance(v, dict) and k != "llm_supplement"
+            )
+        )
+    return "；".join(parts)[:2048]
 
 
 def _to_markdown(gate: dict[str, Any], per_scene: list[dict[str, Any]]) -> str:

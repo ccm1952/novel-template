@@ -28,6 +28,7 @@ from ..config import GlobalConfig, ProjectConfig
 from ..errors import StageError
 from ..events import append_event
 from . import _chapter_state as cs
+from . import window_audit as window_audit_stage
 
 
 def _now() -> str:
@@ -128,12 +129,24 @@ def run(
     # 状态推进：CONFIRMED → PERSISTED
     cs.safe_set_status(project.project_root, chapter_id, "PERSISTED")
 
+    window_report: dict[str, Any] | None = None
+    if window_audit_stage.should_trigger_window_audit(project, chapter):
+        try:
+            window_report = window_audit_stage.run(
+                project=project,
+                global_config=global_config,
+                chapter_id=chapter_id,
+            )
+        except StageError:
+            window_report = {"pass": False, "error": "window 审计失败"}
+
     return {
         "chapter_id": chapter_id,
         "md_path": md_path,
         "meta_path": meta_path,
         "word_count": total_words,
         "scene_count": len(scenes),
+        "windowAudit": window_report,
     }
 
 

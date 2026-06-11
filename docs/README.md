@@ -6,6 +6,7 @@
 | 要在已有项目里改某样东西 | [`authoring/`](authoring/) |
 | 想拿到常用 AI prompt 模板 | [`reference/ai-prompts-cookbook.md`](reference/ai-prompts-cookbook.md) |
 | 实现编排器 / SDK 的开发者 | [`../spec/overview.md`](../spec/overview.md) + [`../spec/orchestrator/`](../spec/orchestrator/) |
+| 维护 `novel-cli` / 查 runtime 接力与实测 | [`PHASE4-HANDOFF.md`](PHASE4-HANDOFF.md) + [`../runtime/README.md`](../runtime/README.md) |
 | 想自己写扩展 | [`authoring/extensions.md`](authoring/extensions.md) + [`../spec/extensions.md`](../spec/extensions.md) |
 
 ---
@@ -14,6 +15,9 @@
 
 ### 入门
 - [`getting-started.md`](getting-started.md) · 5-10 分钟极速上手
+
+### 维护 / 接力（runtime）
+- [`PHASE4-HANDOFF.md`](PHASE4-HANDOFF.md) · Phase 1–4 A 路径交接、实测数据与后续方向（**A 路径已收尾**）
 
 ### 编辑指南 `authoring/`
 按对象拆分，每篇约 1-2 屏，按需查阅：

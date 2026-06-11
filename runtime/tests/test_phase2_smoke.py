@@ -3,7 +3,7 @@
 
 不联网；验证：
 1) 各 stage 落盘文件结构 + schema 校验通过；
-2) 章节状态机全链路：PLANNED → BEATS_READY → DRAFTING_DONE → AI_VALIDATED → CONFIRMED → PERSISTED；
+2) 章节状态机全链路：PLANNED → BEATS_AWAITING_HUMAN → BEATS_READY → DRAFTING_DONE → AI_VALIDATED → CONFIRMED → PERSISTED；
 3) events.jsonl 累积关键事件（包含 chapter_confirmed）；
 4) manuscript/ 产物完备（md / meta / INDEX）。
 
@@ -21,6 +21,7 @@ from runtime.stages import beat_planning as beat_stage
 from runtime.stages import chapter_split as split_stage
 from runtime.stages import drafting as draft_stage
 from runtime.stages import persist as persist_stage
+from runtime.stages import beat_review as beat_review_stage
 from runtime.stages import review as review_stage
 
 # ─── fixtures：构造 Phase 1 已经跑完的最小项目 ──────────────────
@@ -183,8 +184,14 @@ def test_phase2_full_chain_state_machine(
     )
     assert len(beats) == 2
     ch = cs.get_chapter(project.project_root, "ch-ep01")
-    assert ch["status"] == "BEATS_READY"
+    assert ch["status"] == "BEATS_AWAITING_HUMAN"
     assert (project.project_root / "beats" / "ch-ep01.json").exists()
+
+    beat_review_stage.run_accept(
+        project=project, global_config=cfg, chapter_id="ch-ep01", author="tester",
+    )
+    ch = cs.get_chapter(project.project_root, "ch-ep01")
+    assert ch["status"] == "BEATS_READY"
 
     # ── 2.C: drafting ─────────────────────────────────────────
     mock_responses.set("scene-writer", _make_scene_payload(
@@ -404,6 +411,12 @@ def _make_scene_payload(scene_id: str, chapter_id: str, beat_id: str,
         }
     if exit_state:
         payload["exitState"] = exit_state
+    payload["intents"] = [{
+        "characterId": "ch-001",
+        "actionSummary": "在场行动",
+        "drivenByGoalId": "goal-belong",
+        "dialogueGist": "陈宇" if "陈宇" in body else "",
+    }]
     return payload
 
 

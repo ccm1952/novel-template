@@ -50,7 +50,7 @@ novel-cli prepare my-first-novel              # 生成 World / Chars / Outline /
 
 支持 **DeepSeek / 通义 Qwen / 智谱 GLM / Moonshot / OpenAI / Anthropic** 6 个 provider。怎么拿 key：[`docs/setup-llm.md`](docs/setup-llm.md)。
 
-`novel-cli` 当前实装到 Stage 1（Bible 准备）；章节写作 / HITL / 终审 / 交付在 Phase 2-4 补齐。期间想跑完整流水线，**让 AI 客户端按 [`AGENTS.md`](AGENTS.md) 接管即可**。
+`novel-cli` 已实装 **Stage 0–6 短篇全流程**（立项 → Bible → 拆章 → 写作 → HITL → 落盘 → 全文终审 → 交付）；从零起的新项目会在流水线中**自动**写入跨章 metadata 事件（Phase 4 A 路径，见 [`docs/PHASE4-HANDOFF.md`](docs/PHASE4-HANDOFF.md)）。早期项目若 `qa` 误报，可用 `novel-cli backfill-events` 一次性补救。CLI 与 AI 客户端路径可并存，详见 [`runtime/README.md`](runtime/README.md)。
 
 ### 路径 C：纯手工 + AI 辅助
 
@@ -87,11 +87,12 @@ scripts/new-novel.sh my-first-novel "我的第一部小说"
 | L0–L2 | 短篇必需规则 / 短篇质量优化 / 长篇基础 + 内容安全 | ✅ 完成 |
 | 文档 | 作者引导手册 `docs/` + 脚手架脚本 `scripts/` | ✅ 完成 |
 | Runtime Phase 1 | `novel-cli` MVP：LLM 抽象 + 6 provider + Stage 0/1 + smoke test | ✅ 完成 |
-| Runtime Phase 2 | 章节拆分 / Beat / Drafting / AI 自检 / HITL | ⏳ 下一阶段 |
-| Runtime Phase 3 | QA 终审 / 交付 | ⏳ 下一阶段 |
-| Runtime Phase 4 | 长篇 longform-continuity-auditor + 窗口扫描 | ⏳ 下一阶段 |
+| Runtime Phase 2 | 章节拆分 / Beat / Drafting / AI 自检 / HITL / 修订 / 落盘 | ✅ 完成 |
+| Runtime Phase 3 | QA 终审 / 交付（`qa` + `deliver`） | ✅ 完成 |
+| Runtime Phase 4（A 路径） | 各 stage 自动产 `events.jsonl` 元数据（`character_introduced` / `scene_confirmed` / `chapter_confirmed` consequences / 结局弧线终态等） | ✅ 完成 |
+| Runtime Phase 4（长篇） | longform qa final（9 skill）+ incremental（ai-validation）；window 扫描 ⏳ | ✅ 部分完成 |
 
-每一批完成后会停下来等待审阅。
+维护者接力与端到端实测记录：[`docs/PHASE4-HANDOFF.md`](docs/PHASE4-HANDOFF.md)。
 
 ---
 

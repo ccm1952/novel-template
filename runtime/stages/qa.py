@@ -32,6 +32,7 @@
   - use_llm_director=True：把程序化 GateDecision 草稿丢给 Director Agent 再覆写
                           retryHint / nextAction（3.C 实装）；MVP 占位接口
   - deep=True：跑一次全文 LLM 跨章一致性扫描，issues 合并到本 stage（3.D 实装）
+  - longform_llm=True：长篇（novella/novel）在程序化 longform skill 后再调 LLM 补漏
 """
 from __future__ import annotations
 
@@ -52,6 +53,9 @@ from ..skills import (
     check_ending_closure,
     check_foreshadow_closure,
     check_style_consistency,
+    collect_longform_issues,
+    is_longform_length,
+    run_longform_final_audit,
 )
 from . import _chapter_state as cs
 
@@ -66,6 +70,7 @@ def run(
     force: bool = False,
     use_llm_director: bool = False,
     deep: bool = False,
+    longform_llm: bool = False,
 ) -> dict[str, Any]:
     """跑全文终审。返回 GateDecision dict。"""
     qa_dir = project.project_root / "qa"
@@ -132,6 +137,34 @@ def run(
         chapter_ai_validations=chapter_ai_validations,
     )
 
+    length_category = _resolve_length_category(project)
+    longform_pack: dict[str, Any] | None = None
+    if is_longform_length(length_category):
+        rels_raw = _read_json_if_exists(bible / "relationships.json", {"items": []})
+        relationships = (
+            rels_raw if isinstance(rels_raw, list) else (rels_raw.get("items") or [])
+        )
+        world_setting = _read_json_if_exists(bible / "world.json", {})
+        longform_pack = run_longform_final_audit(
+            length_category=length_category,
+            chapters=chapters,
+            outline=outline,
+            characters=characters,
+            events=events,
+            project_root=project.project_root,
+            world_setting=world_setting,
+            relationships=relationships,
+        )
+        if longform_llm and llm is not None and longform_pack.get("enabled"):
+            longform_pack = _apply_longform_llm(
+                longform_pack,
+                llm=llm,
+                project=project,
+                global_config=global_config,
+                chapters=chapters,
+                length_category=length_category,
+            )
+
     # ── 3. 聚合所有 issues（跨章 skill 产出的 + 每章 ai-validation 中的） ──
     all_issues: list[dict[str, Any]] = []
     for skill_res in (ending_res, foreshadow_res, arc_res, style_res):
@@ -154,6 +187,14 @@ def run(
             iss.setdefault("createdBy", "qa-stage:from-chapter-ai-validation")
             all_issues.append(iss)
 
+    if longform_pack and longform_pack.get("enabled") and not longform_pack.get("skipped"):
+        for iss in collect_longform_issues(longform_pack):
+            iss = dict(iss)
+            iss.setdefault("id", f"iss-{uuid.uuid4().hex[:12]}")
+            iss.setdefault("createdAt", _now())
+            iss.setdefault("createdBy", "qa-stage:longform")
+            all_issues.append(iss)
+
     # ── 4. 按 final-qa.rubric.md 8 维度算分 ──
     counts = _count_by_severity(all_issues)
     relation_issue_count = sum(
@@ -168,6 +209,29 @@ def run(
     pacing_overall = _pacing_from_issues(all_issues)
     style_unity = style_res["score"]
     theme_expression = 0.85  # 静态占位；Phase 4 升级到 LLM 判断
+
+    if longform_pack and longform_pack.get("enabled") and not longform_pack.get("skipped"):
+        lf = longform_pack.get("skills") or {}
+        if lf.get("offscreen"):
+            fact_consistency = min(fact_consistency, float(lf["offscreen"]["score"]))
+        if lf.get("chronology"):
+            fact_consistency = min(fact_consistency, float(lf["chronology"]["score"]))
+        if lf.get("arc"):
+            arc_landing = min(arc_landing, float(lf["arc"]["score"]))
+        if lf.get("subplot"):
+            pacing_overall = min(pacing_overall, float(lf["subplot"]["score"]))
+        if lf.get("death"):
+            fact_consistency = min(fact_consistency, float(lf["death"]["score"]))
+        if lf.get("travel"):
+            fact_consistency = min(fact_consistency, float(lf["travel"]["score"]))
+        if lf.get("drip"):
+            pacing_overall = min(pacing_overall, float(lf["drip"]["score"]))
+        if lf.get("length_balance"):
+            pacing_overall = min(pacing_overall, float(lf["length_balance"]["score"]))
+        if lf.get("decay"):
+            relation_evolution = min(
+                relation_evolution, float(lf["decay"]["score"]),
+            )
 
     dimensions = {
         "全文事实一致": round(fact_consistency, 3),
@@ -251,6 +315,7 @@ def run(
             ending_res, foreshadow_res, arc_res, style_res,
             chapter_ai_validations=chapter_ai_validations,
             threshold=threshold,
+            longform_pack=longform_pack,
         ),
     }
 
@@ -272,6 +337,7 @@ def run(
         chapter_ai_validations=chapter_ai_validations,
         threshold=threshold,
         deep=deep, use_llm_director=use_llm_director,
+        longform_pack=longform_pack, longform_llm=longform_llm,
     ), encoding="utf-8")
 
     # ── 9. 事件 ──
@@ -293,6 +359,66 @@ def run(
     )
 
     return gate
+
+
+def _resolve_length_category(project: ProjectConfig) -> str:
+    from ..skills.longform_extra import resolve_length_category
+
+    return resolve_length_category(project.project_root, project.raw)
+
+
+def _apply_longform_llm(
+    longform_pack: dict[str, Any],
+    *,
+    llm: LLMClient,
+    project: ProjectConfig,
+    global_config: GlobalConfig,
+    chapters: list[dict[str, Any]],
+    length_category: str,
+) -> dict[str, Any]:
+    """程序化长篇报告基础上，LLM 仅追加 issues。"""
+    from ..agents.longform_continuity_auditor import LongformContinuityAuditorAgent
+
+    chapter_index = [
+        {
+            "id": c.get("id"),
+            "index": c.get("index"),
+            "title": c.get("title"),
+            "storyTimeStart": c.get("storyTimeStart"),
+            "storyTimeEnd": c.get("storyTimeEnd"),
+            "subplotsTouched": c.get("subplotsTouched"),
+        }
+        for c in chapters
+    ]
+    ctx = AgentContext(
+        project=project,
+        global_config=global_config,
+        llm=llm,
+        extra={
+            "lengthCategory": length_category,
+            "skillReports": longform_pack.get("skills") or {},
+            "chapterIndex": chapter_index,
+        },
+    )
+    try:
+        result = LongformContinuityAuditorAgent(ctx).run()
+    except (LLMError, LLMSchemaError) as e:
+        longform_pack = dict(longform_pack)
+        longform_pack["llmNote"] = f"longform LLM 跳过：{type(e).__name__}"
+        return longform_pack
+
+    extra_issues = result.payload.get("issues") or []
+    if extra_issues:
+        longform_pack = dict(longform_pack)
+        llm_bucket = dict(longform_pack.get("skills") or {})
+        llm_bucket["llm_supplement"] = {
+            "score": 1.0,
+            "issues": extra_issues,
+            "stats": {"added": len(extra_issues)},
+        }
+        longform_pack["skills"] = llm_bucket
+        longform_pack["llmNote"] = f"LLM 追加 {len(extra_issues)} 条 issue"
+    return longform_pack
 
 
 # ────────────────────────────────────────────────────────────
@@ -676,6 +802,7 @@ def _build_notes(
     *,
     chapter_ai_validations: list[dict[str, Any]],
     threshold: float,
+    longform_pack: dict[str, Any] | None = None,
 ) -> str:
     parts = [
         f"chapters scanned: {len(chapter_ai_validations)}",
@@ -690,6 +817,17 @@ def _build_notes(
         f"cold={len(arc_res['stats'].get('coldIds', []))}",
         f"style stdev: {style_res['stats'].get('stdev')}",
     ]
+    if longform_pack and longform_pack.get("enabled"):
+        lf = longform_pack.get("skills") or {}
+        parts.append(
+            "longform: on"
+            f" offscreen={lf.get('offscreen', {}).get('score')}"
+            f" chronology={lf.get('chronology', {}).get('score')}"
+            f" subplot={lf.get('subplot', {}).get('score')}"
+            f" arc={lf.get('arc', {}).get('score')}"
+        )
+        if longform_pack.get("llmNote"):
+            parts.append(str(longform_pack["llmNote"]))
     return " | ".join(parts)[:2048]
 
 
@@ -704,6 +842,8 @@ def _to_markdown(
     threshold: float,
     deep: bool,
     use_llm_director: bool,
+    longform_pack: dict[str, Any] | None = None,
+    longform_llm: bool = False,
 ) -> str:
     status = "✓ 通过" if gate["pass"] else "✗ 未通过"
     lines: list[str] = [
@@ -715,6 +855,8 @@ def _to_markdown(
         f"should={gate['shouldCount']}, nice={gate['niceCount']}",
         f"- nextAction：`{gate['nextAction']}`",
         f"- deep 模式：{'on' if deep else 'off'}；LLM Director：{'on' if use_llm_director else 'off'}",
+        f"- 长篇 longform：{'on' if (longform_pack and longform_pack.get('enabled')) else 'off'}"
+        f"（LLM 补漏：{'on' if longform_llm else 'off'}）",
         "",
         "## 各维度评分",
         "",
@@ -774,6 +916,17 @@ def _to_markdown(
     for cid, m in sty.get("perChapterMean", []):
         lines.append(f"  - `{cid}` 风格 overall：{m}")
     lines.append("")
+
+    if longform_pack and longform_pack.get("enabled") and not longform_pack.get("skipped"):
+        lines.append("## 长篇一致性（longform）")
+        lines.append("")
+        for name, res in (longform_pack.get("skills") or {}).items():
+            if name == "llm_supplement":
+                continue
+            lines.append(
+                f"- **{name}**：score={res.get('score')}，issues={len(res.get('issues') or [])}"
+            )
+        lines.append("")
 
     # ── Issues ──
     issues = gate.get("issues") or []

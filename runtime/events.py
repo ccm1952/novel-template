@@ -96,6 +96,42 @@ def _next_real_index(events_path: Path) -> int:
     return last_idx + 1
 
 
+def _empty_snapshot() -> dict[str, Any]:
+    """与 WorldSnapshot.schema.json 对齐的初始快照。"""
+    return {
+        "projectId": "",
+        "storyTime": "INIT",
+        "lastEventId": "",
+        "lastEventIndex": 0,
+        "characters": {},
+        "relationships": {},
+        "world": {
+            "openHooks": [],
+            "publicFacts": [],
+        },
+        "completedChapterIds": [],
+        "completedOutlineNodeIds": [],
+        "meta": {
+            "projectStatus": "INIT",
+            "completedChapterIds": [],
+            "completedOutlineNodeIds": [],
+        },
+    }
+
+
+def replay_event_list(events: list[dict[str, Any]]) -> dict[str, Any]:
+    """对给定事件列表全量重放（供长篇按章截断快照）。"""
+    snapshot = _empty_snapshot()
+    if not events:
+        return snapshot
+    ordered = sorted(events, key=lambda e: int(e.get("realIndex", 0)))
+    for ev in ordered:
+        _apply_event(snapshot, ev)
+    _merge_to_toplevel(snapshot, "completedChapterIds")
+    _merge_to_toplevel(snapshot, "completedOutlineNodeIds")
+    return snapshot
+
+
 def replay(project_root: Path) -> dict[str, Any]:
     """全量重放 events.jsonl，生成最新 WorldSnapshot。
 
@@ -111,29 +147,8 @@ def replay(project_root: Path) -> dict[str, Any]:
     }
     """
     events_path = project_root / "state" / "events.jsonl"
-    snapshot: dict[str, Any] = {
-        "projectId": "",
-        "storyTime": "INIT",
-        "lastEventId": "",
-        "lastEventIndex": 0,
-        "characters": {},
-        "relationships": {},
-        "world": {
-            "openHooks": [],
-            "publicFacts": [],
-        },
-        # spec/WorldSnapshot.schema.json 把这两个字段放在顶层
-        "completedChapterIds": [],
-        "completedOutlineNodeIds": [],
-        # meta 桶保留：兼容老 events.jsonl 用 meta/completedXXX 路径写入
-        "meta": {
-            "projectStatus": "INIT",
-            "completedChapterIds": [],
-            "completedOutlineNodeIds": [],
-        },
-    }
     if not events_path.exists():
-        return snapshot
+        return _empty_snapshot()
 
     events: list[dict[str, Any]] = []
     with events_path.open("r", encoding="utf-8") as f:
@@ -143,17 +158,7 @@ def replay(project_root: Path) -> dict[str, Any]:
                 continue
             events.append(json.loads(line))
 
-    # 严格按 realIndex 排序后应用
-    events.sort(key=lambda e: int(e.get("realIndex", 0)))
-    for ev in events:
-        _apply_event(snapshot, ev)
-
-    # 把 meta/completedXXX（老 events 路径）合并到顶层（spec 路径），按 spec 输出顶层为准。
-    # 顶层字段使用 set + 去重 + 保留原序：先收 meta 里的，再追加顶层独有的，避免重复。
-    _merge_to_toplevel(snapshot, "completedChapterIds")
-    _merge_to_toplevel(snapshot, "completedOutlineNodeIds")
-
-    return snapshot
+    return replay_event_list(events)
 
 
 def _merge_to_toplevel(snapshot: dict[str, Any], key: str) -> None:
@@ -271,6 +276,43 @@ def _set_path(obj: dict[str, Any], parts: list[str], value: Any) -> None:
             cur[p] = nxt
         cur = nxt
     cur[parts[-1]] = value
+
+
+def read_events_list(project_root: Path) -> list[dict[str, Any]]:
+    """读取 events.jsonl 为列表（不含空行）。"""
+    events_path = project_root / "state" / "events.jsonl"
+    if not events_path.exists():
+        return []
+    out: list[dict[str, Any]] = []
+    with events_path.open("r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                out.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    return out
+
+
+def replay_until_story_time(
+    project_root: Path,
+    story_time: str,
+) -> dict[str, Any]:
+    """重放 storyTime ≤ 截止值 的事件子集（含 storyTime=INIT 的元数据事件）。"""
+    events = read_events_list(project_root)
+    if not events:
+        return _empty_snapshot()
+    cutoff = (story_time or "").strip()
+    if not cutoff:
+        return replay_event_list(events)
+    subset = [
+        e for e in events
+        if (e.get("storyTime") or "INIT") == "INIT"
+        or str(e.get("storyTime") or "") <= cutoff
+    ]
+    return replay_event_list(subset)
 
 
 def materialize_current_snapshot(project_root: Path) -> dict[str, Any]:

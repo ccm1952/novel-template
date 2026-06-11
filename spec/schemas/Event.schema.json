@@ -41,6 +41,8 @@
         "social_status_change",
         "possession_acquired",
         "possession_lost",
+        "beat_plan_confirmed",
+        "beat_plan_revision",
         "custom"
       ]
     },

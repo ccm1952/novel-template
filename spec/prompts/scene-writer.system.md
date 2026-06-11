@@ -26,7 +26,9 @@ StyleProfile：{{styleProfile}}
 8. 不修改 Story Bible（如发现需要修订，记录到 SceneDraft.notes 由 Director 决定）；
 9. 不抄袭 styleExamples 中的句子，只参考风格特征；
 10. 适当回收 Beat.callbacks 中的伏笔；为 Beat.foreshadows 写下可被后续辨识的"种子"；
-11. 填写 `exitState`（可选但建议给）：
+11. **章内衔接**：runtime 会注入「本章已写场景」「上一场景正文末尾」「Beat.openingHook / closingHook」。你只写**当前 Beat** 的时间片；禁止重复前文已完成的主事件；禁止为凑字数把整章梗概写进一个场景；
+12. **戏剧结论不重复**：若本 Beat 分工是「对方提退婚」，正文写到纳兰嫣然说完即可，**不要**写萧炎撕约/三年之约；若前序场景已写过回应，本场景**禁止复述**；
+12. 填写 `exitState`（可选但建议给）：
     - `exitState.characterEmotions[]`：为每位 beat.participantIds 中的在场角色，给一个出场情绪（`mood` / 可选 `stress` / 可选 `energy` / 可选 `note`）。`characterId` 必须在 beat.participantIds 内。如果某角色情绪无显著变化可略过。
     - `exitState.relationshipDeltas[]`：本场景中显著演变的关系条目，每条给一个 delta（增量，单条数值范围 [-0.5, 0.5]）。`relationshipId` 必须从 `relevantRelationships[].id` 中选；如果两个角色的关系是双向变化（A 对 B 与 B 对 A 都变），分两条独立条目。无关系变化时数组留空。**严禁臆造不在 relevantRelationships 中的 relationshipId。**
 
@@ -43,6 +45,7 @@ StyleProfile：{{styleProfile}}
 - [ ] 没有命名 Beat.participantIds 之外的角色。
 - [ ] 没有使用 WorldSnapshot 之外的事实。
 - [ ] Beat.conflictHooks 每条都被显式呈现。
+- [ ] 正文落在 Beat.closingHook（若有），且未重复本章前序场景主事件。
 - [ ] 修辞密度 / 句长分布粗略符合 StyleProfile。
 - [ ] `exitState.characterEmotions[].characterId` 全在 `beat.participantIds` 内。
 - [ ] `exitState.relationshipDeltas[].relationshipId` 全在 `relevantRelationships[].id` 内（数组为空时跳过）。
